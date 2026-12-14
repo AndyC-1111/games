@@ -17,12 +17,12 @@ try{
         items.push(item)
       }catch{ /* Zachovej původní záznam, čitelné hry lze zálohovat. */ }
     })
-    if(items.length!==d.items.length||!items.length){
+    if(items.length!==d.items.length||(!items.length&&d.current!==null)){
       // Zachovej původní záznam a umožni zálohovat čitelné hry.
       warning='Některé hry nejdou přečíst.'
     }
-    if(items.length){
-      data={items,current:selected,
+    if(items.length||!warning){
+      data={items,current:items.length?selected:null,
         tour:[0,1,2,3].includes(d.tour)?d.tour:0}
     }
   }
@@ -40,18 +40,22 @@ function report(problem,unsaved){
   else window.removeEventListener('beforeunload',confirmLeave)
 }
 let baseline=JSON.stringify(data)
+// Stejná kontrola změn pro automatické uložení i smazání pod zámkem knihovny.
+function persist(next){
+  if(!warning&&localStorage.getItem(key)!==saved)warning='Hry se změnily jinde.'
+  if(warning)return false
+  if(saved===null||next!==baseline){
+    localStorage.setItem(key,next)
+    saved=next
+  }
+  baseline=next
+  return true
+}
 function write(){
   pending=false
   const next=JSON.stringify(data)
   try{
-    // Starší karta nesmí obnovit smazané hry ani přepsat novější knihovnu.
-    if(!warning&&localStorage.getItem(key)!==saved)warning='Hry se změnily jinde.'
-    if(warning)return report(warning,next!==baseline)
-    if(saved===null||next!==baseline){
-      localStorage.setItem(key,next)
-      saved=next
-    }
-    baseline=next
+    if(!persist(next))return report(warning,next!==baseline)
     report('',false)
   }catch{report('Uložení se nezdařilo.',next!==baseline)}
 }
@@ -321,24 +325,97 @@ function mode(play){
 $('play').onclick=()=>{if(checkStart(n))mode(true)}
 $('back').onclick=()=>mode(false)
 function openGame(i,firstTool='P',hazard='.'){
+  document.body.classList.remove('empty')
+  dialog.close()
+  selectGame(i,firstTool,hazard)
+}
+function selectGame(i,firstTool='P',hazard='.'){
   data.current=i
   p=data.items[i]
   slots=defaultSlots()
-  if(hazard!=='.')slots[art.role(hazard,p)]=hazard
   tool=firstTool
-  slots[art.role(tool,p)]=tool
   cursor=-1;n=tab=0;historyList=[]
   $('coords').textContent='Klepni do mapy'
-  dialog.close()
+  if(!p){
+    $('name').value=''
+    $('undo').disabled=true
+    return
+  }
+  if(hazard!=='.')slots[art.role(hazard,p)]=hazard
+  slots[art.role(tool,p)]=tool
   render()
 }
-$('library').onclick=()=>{
-  $('list').replaceChildren()
-  data.items.forEach((item,i)=>button($('list'),item.name,()=>openGame(i),i===data.current))
-  dialog.showModal()
+
+function showLibrary(){
+  const empty=data.items.length===0
+  document.body.classList.toggle('empty',empty)
+  $('empty').hidden=$('portal').hidden=!empty
+  for(const id of ['close','currentTitle','download','export'])$(id).hidden=empty
+  const list=$('list')
+  list.replaceChildren()
+  data.items.forEach((item,i)=>{
+    const row=node(list,'div','','gameRow')
+    button(row,item.name,()=>openGame(i),i===data.current)
+    const trash=button(row,'',()=>askRemove(item))
+    trash.className='trash'
+    trash.setAttribute('aria-label','Smazat hru '+item.name+' ('+(i+1)+')')
+    trash.title='Smazat hru'
+    trash.append($('trashIcon').content.cloneNode(true))
+  })
+  if(!dialog.open)dialog.showModal()
 }
+$('library').onclick=showLibrary
+dialog.oncancel=e=>{if(!data.items.length)e.preventDefault()}
 $('close').onclick=()=>dialog.close()
-$('create').onclick=()=>{dialog.close();wizard()}
+$('create').onclick=()=>{
+  // Při zrušení průvodce musí jít z prázdné knihovny načíst záloha.
+  if(data.items.length)dialog.close()
+  wizard()
+}
+
+function askRemove(item){
+  const confirm=$('remove')
+  const index=data.items.indexOf(item)
+  $('removeName').textContent=item.name
+  $('removeInfo').textContent='Hra '+(index+1)+' z '+data.items.length+
+    (item===p?' · Právě otevřená':'')+(data.items.length===1?' · Poslední v knihovně':'')
+  $('removeError').hidden=true
+  $('backupGame').onclick=()=>backup(item)
+  $('keep').onclick=()=>confirm.close()
+  const remove=$('confirmRemove')
+  confirm.oncancel=e=>{if(remove.disabled)e.preventDefault()}
+  remove.onclick=async()=>{
+    remove.disabled=$('keep').disabled=true
+    try{
+      const commit=()=>deleteGame(item)
+      if(navigator.locks)await navigator.locks.request(key,commit)
+      else commit()
+    }catch{
+      $('removeError').textContent=(warning||'Změnu se nepodařilo uložit.')+' Hru jsme nesmazali.'
+      $('removeError').hidden=false
+      return
+    }finally{
+      remove.disabled=$('keep').disabled=false
+    }
+    confirm.close()
+    showLibrary()
+    $('create').focus({preventScroll:true})
+  }
+  confirm.showModal()
+}
+
+function deleteGame(item){
+  // Rozliš i dvě hry se stejným názvem. Při chybě zápisu nech původní stav v paměti.
+  const index=data.items.indexOf(item)
+  if(index<0)throw Error()
+  const items=data.items.filter(game=>game!==item)
+  const current=!items.length?null:item===p?Math.min(index,items.length-1):items.indexOf(p)
+  const next={...data,items,current}
+  if(!persist(JSON.stringify(next)))throw Error()
+  data=next
+  report('',false)
+  if(item===p)selectGame(current)
+}
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
   const file=e.target.files[0];e.target.value=''
@@ -349,13 +426,16 @@ $('file').onchange=async e=>{
     openGame(data.items.push(item)-1)
   }catch{alert('Tuhle zálohu neumím přečíst. Vyber soubor JSON z dílny.')}
 }
-function download(content,ext,type){
+function download(content,ext,type,name=p.name){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([content],{type}))
-  a.download=(p.name.replace(/[^\p{L}\d_-]/gu,'_')||'hra')+'.'+ext
+  a.download=(name.replace(/[^\p{L}\d_-]/gu,'_')||'hra')+'.'+ext
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-$('download').onclick=()=>download(JSON.stringify(p),'json','application/json')
+function backup(item){
+  download(JSON.stringify(item),'json','application/json',item.name)
+}
+$('download').onclick=()=>backup(p)
 $('export').onclick=()=>{
   if(!checkStart(0))return
   const article=document.querySelector('article').cloneNode(true)
@@ -373,4 +453,5 @@ $('export').onclick=()=>{
 (${engine.toString()})().start(project)</script></body></html>`,'html','text/html')
 }
 if(saved===null&&!warning)wizard(true)
+else if(!data.items.length)showLibrary()
 else render()

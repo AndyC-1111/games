@@ -31,6 +31,14 @@ Hry patří konkrétnímu prohlížeči a adrese webu. Smazání dat, soukromé 
 - Úpravy dělejte v jedné kartě. Před zavřením počkejte na „Uloženo“. Při změnách v jiné kartě nejdřív stáhněte zálohy všech rozpracovaných her v kartě s varováním. Potom ji obnovte a načtěte potřebné zálohy jako kopie. Při poškození knihovny dílna chrání původní data před zápisem. Zálohujte čitelné hry a ověřte kopie v jiném prohlížeči.
 - **Moje hry → Stáhnout hru (HTML)** uloží samostatnou hru od první úrovně. K dalším úpravám potřebujete JSON. Veřejný soubor obsahuje názvy, pravidla a použité kresby vybraného projektu. Zkontrolujte je před zveřejněním.
 
+## Jak smazat jednu hru
+
+1. V **Moje hry** klepněte na koš vedle názvu hry. Zkontrolujte název a pořadí v seznamu, zvlášť pokud máte více kopií se stejným názvem.
+2. Doporučujeme zvolit **Stáhnout zálohu** a ověřit, že se soubor JSON stáhl. Záloha patří vybrané hře, i když je v editoru otevřená jiná. Stažení samo nic nesmaže.
+3. Klepněte na **Zrušit**, nebo potvrďte **Smazat hru**. **Smazání nejde vrátit tlačítkem Zpět.** Pokud máte zálohu, přes **Načíst zálohu** z ní vytvoříte novou kopii.
+
+Po smazání otevřené hry dílna vybere následující hru v seznamu, na konci seznamu předchozí. Po smazání poslední hry zůstane knihovna prázdná i po restartu. Vyberte **Nová hra** nebo **Načíst zálohu**. Ostatní hry, stažené soubory i hry zveřejněné na portálu zůstanou zachované.
+
 ## Veřejný katalog spravuje rodič
 
 1. Vyzkoušejte všechny úrovně, zkontrolujte název bez osobních údajů. Publikujte pouze vlastní HTML přímo z dílny. Cizí HTML může na stejné doméně číst i přepsat místní hry. Zálohy JSON nezveřejňujte. Veřejná stránka běží u GitHubu, který při návštěvě zpracovává IP adresu. Dílna sama neposílá projekty na server. GitHub používejte jen na zařízení pod kontrolou rodiče.

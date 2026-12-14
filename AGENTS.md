@@ -15,6 +15,8 @@
 - `studio/workshop.js` obsluhuje průvodce, knihovnu a kreslení. `studio/editor.js` spravuje mapy, úpravy, knihovnu projektů a soubory. Samostatný export obsahuje funkce `artwork` a `engine`. Musejí běžet bez editoru a bez sítě. Nikdy nespouštěj obsah zálohy jako kód. Události a akce přijímej jen z pevného výčtu. V HTML escapuj i znak menší než v serializovaných datech.
 - Pro regresní test z kořene spusť `python tests/studio.py` v prostředí s Playwrightem pro Python a Chromiem. Závislosti testu nepatří do aplikace. Dále ověř přetrvání kresby po restartu, obě orientace tabletu, dvě karty a obnovu předchozích záloh.
 
+- Po smazání poslední hry je platný stav `items: [], current: null`. Zachovej prázdnou knihovnu i po restartu. Ověř mazání a obnovu vybrané hry přes `python tests/library.py`.
+
 ## Instalace a aktualizace dílny
 
 - Zachovej samostatné spuštění pod `/games/studio/`, lokální ikony a rozsah service workeru jen na dílnu. Jeho cache je oddělená od projektů. Nemaž data prohlížeče, cizí cache ani nerozbíjej běžící editor nuceným obnovením stránky.
