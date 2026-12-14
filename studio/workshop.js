@@ -24,6 +24,12 @@ function popup(id,title,cancel){
   el.replaceChildren()
   const nav=node(el,'nav')
   node(nav,'strong',title)
+  if(id==='wizard'||id==='painter'){
+    const full=node(nav,'button')
+    full.dataset.full=''
+    full.hidden=true
+    el.dispatchEvent(new Event('controls',{bubbles:true}))
+  }
   button(nav,'✕ Zavřít',cancel||(()=>el.close()))
   if(!el.open)el.showModal()
   el.scrollTop=0
@@ -117,7 +123,7 @@ function wizard(first=false){
     const nav=node(el,'nav')
     if(step)button(nav,'← Zpět',()=>{step--;show()})
     if(step<3)button(nav,'Přeskočit',finish)
-    button(nav,step===3?'Začít tvořit':'Dále →',()=>{if(step===3)finish();else{step++;show()}}).className='gold'
+    button(nav,step===3?'Dokončit':'Dále →',()=>{if(step===3)finish();else{step++;show()}}).className='gold'
     el.scrollTop=0
   }
   el.oncancel=first?e=>{e.preventDefault();finish()}:null
@@ -191,11 +197,11 @@ function painter(role,index=-1){
   const undo=button(side,'↶ Zpět',()=>{pixels=history.pop();draw()})
   button(side,'Vymazat vše',()=>{rememberPixels();pixels.fill('0');draw()})
   node(side,'p','Šachovnice je průhledná. Výplň obarví spojená políčka.')
-  const name=field(el,'Název obrázku',old?.name||'Můj obrázek',()=>{})
+  const name=field(side,'Název obrázku',old?.name||'Můj obrázek',()=>{})
   const options=Object.keys(categories).map(k=>[k,k==='A'?'Hrdina':tiles[k]])
-  const select=menu(el,'Co bude obrázek dělat?',options,role,v=>role=v)
+  const select=menu(side,'Co bude obrázek dělat?',options,role,v=>role=v)
   select.disabled=!!old
-  if(old)node(el,'p','Upravený obrázek se změní všude v této hře.')
+  if(old)node(side,'p','Upravený obrázek se změní všude v této hře.')
   button(el,'Uložit a použít',()=>{
     if(!pixels.some(v=>v!=='0'))return alert('Nejdřív něco nakresli.')
     remember()

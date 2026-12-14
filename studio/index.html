@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="cs">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/dilna-192.png">
+<meta name="theme-color" content="#302352">
 <title>Herní dílna</title>
 <style>
 *{box-sizing:border-box}
@@ -139,12 +142,12 @@ dialog{padding:10px}
 #score{font-size:12px}
 }
 </style>
+<link rel="stylesheet" href="./tablet.css">
 <main>
-<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna</strong><small id="status" role="status"></small><button id="library">📂 Moje hry</button></header>
+<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
 <section id="edit">
 <nav><input id="name" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
 <nav id="tabs"></nav>
-<div id="guide" hidden></div>
 </section>
 <div id="layout">
 <article>
@@ -153,9 +156,11 @@ dialog{padding:10px}
 <canvas width="896" height="512" tabindex="0" aria-label="Mapa hry"></canvas>
 <nav id="pad" hidden><button>◀</button><button>▶</button><button class="gold">▲ Skok</button></nav>
 </article>
-<aside id="panel"></aside>
+<div id="sidebar"><div id="guide" hidden></div><aside id="panel"></aside></div>
 </div>
 <dialog><nav><strong>Moje hry</strong><button id="close">✕ Zavřít</button></nav>
+<p id="update" hidden>Nová verze je připravená. Po uložení zavři všechna okna dílny a pak ji znovu otevři.</p>
+<button id="install" hidden>Instalovat dílnu</button>
 <div id="list"></div>
 <button id="create" class="gold">＋ Nová hra</button>
 <h3>Aktuální hra</h3>
@@ -173,4 +178,5 @@ dialog{padding:10px}
 <script src="game.js"></script>
 <script src="workshop.js"></script>
 <script src="editor.js"></script>
+<script src="tablet.js"></script>
 </html>

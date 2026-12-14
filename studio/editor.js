@@ -148,6 +148,7 @@ function render(){
   const names=['🔨 Stavění','🌍 Svět a hrdina','⚙ Pohyb','⚡ Pravidla','🚀 Mise','✦ Pokročilé']
   names.forEach((label,i)=>button($('tabs'),label,()=>{
     tab=i;render()
+    $('sidebar').scrollTop=0
     if(i&&panel.getBoundingClientRect().top>innerHeight-180)panel.scrollIntoView({block:'start'})
   },tab===i))
   node(panel,'h3',['Co přidáš?','Vyber si','Jak se hýbu?','Když… potom…','Zkus pokus','Další možnosti'][tab])
@@ -360,6 +361,7 @@ $('export').onclick=()=>{
   const article=document.querySelector('article').cloneNode(true)
   article.querySelector('#levels').remove()
   article.querySelector('#back').remove()
+  article.querySelector('[data-full]')?.remove()
   article.querySelectorAll('nav').forEach(el=>el.hidden=false)
   article.querySelector('#score').textContent=''
   const json=JSON.stringify(publication(p)).replaceAll('<','\\u003c')
