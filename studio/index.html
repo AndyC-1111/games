@@ -74,6 +74,70 @@ aside{margin-top:0}
 #hud{grid-column:span 2}#pad button,#pad button:last-child{width:100%}
 .playing canvas{max-height:calc(100dvh - 60px);width:auto;max-width:100%;margin:4px auto}
 }
+:root{color-scheme:dark}
+body{background:radial-gradient(ellipse at 15% 0,#362866,transparent 58%),#101226}
+#tabs{gap:6px}
+#panel,#sheet,#wizard,#painter{overflow-wrap:anywhere}
+#panel h3{font-size:17px}
+#panel select,dialog select,dialog input{width:100%;min-width:0;padding:9px}
+#panel label,dialog label{font-weight:600;display:block;margin:12px 0}
+#panel summary{padding:12px 4px;cursor:pointer;font-weight:bold}
+#panel details{border-top:1px solid #49436c}
+#panel .wide{width:100%;margin-bottom:8px}
+#panel .tiles{margin-bottom:10px}
+.tiles,.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.tiles button,.gallery button{min-width:0;overflow-wrap:anywhere;margin:0;font-size:14px;padding:6px 3px}
+.tiles canvas,.gallery canvas,.portrait canvas{display:block;width:40px;height:40px;margin:0 auto 4px;touch-action:manipulation}
+.gallery{grid-template-columns:repeat(auto-fit,minmax(min(103px,100%),1fr));margin:12px 0}
+.gallery canvas{width:54px;height:54px}
+.gallery .world{width:100%;height:auto;max-width:180px}
+.gallery.scenes{grid-template-columns:repeat(auto-fit,minmax(min(141px,100%),1fr))}
+.gallery button{background:#292c50}
+.gallery .active,.tiles .active{background:#6943cc;outline:2px solid #cebdff;outline-offset:-2px}
+.portrait{width:100%;margin-bottom:8px}
+.portrait canvas.world{width:min(190px,100%);height:auto}
+.portrait canvas{width:66px;height:66px}
+dialog{max-height:94dvh;padding:14px}
+dialog nav{gap:4px}
+dialog :is(button,input,select){margin:0}
+dialog button{margin-bottom:5px}
+dialog h3{margin:12px 0}
+#sheet,#wizard,#painter{width:min(740px,96%)}
+#sheet nav:first-child,#wizard nav:first-child{position:sticky;top:-14px;background:#1d203b;padding-block:6px;z-index:2}
+#sheet .groups{justify-content:flex-start;margin-block:8px}
+#sheet .groups button{padding:8px;font-size:14px}
+#sheet .current{background:#13162c;padding:10px;border-radius:14px}
+#sheet .current input{flex:1;min-width:130px}
+#sheet .current canvas{width:52px;margin:0}
+#studioArt{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+#pixels{width:100%;margin:0;border-radius:8px;touch-action:none}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
+.swatches button{min-height:44px;padding:0;border-radius:10px;margin:0;border:2px solid #ffffff44}
+.swatches .active{outline:3px solid white;outline-offset:-5px;box-shadow:inset 0 0 0 5px #302c52}
+#panel .swatches{grid-template-columns:repeat(auto-fit,minmax(39px,1fr))}
+.rule{background:#2b3050;padding:10px;border-radius:12px}
+.rule span{color:#7ef4dc;font-size:13px;font-weight:800}
+.rule select{font-size:15px}
+#score{flex:1;text-align:center;min-width:110px;font-size:clamp(12px,2vw,16px)}
+#coords{max-width:100%;overflow-wrap:anywhere}
+#painter p{margin:6px 0}
+@media(max-width:850px) and (orientation:portrait){
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel button.wide{width:49%}
+}
+@media(max-width:570px){
+#studioArt{display:block}
+#pixels{max-width:320px;margin:auto}
+.swatches{grid-template-columns:repeat(5,1fr)}
+.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog{padding:10px}
+#hud{gap:3px}
+#hud button{padding:5px}
+}
+@media(max-height:500px){
+#pixels{max-width:76dvh;margin:auto}
+#score{font-size:12px}
+}
 </style>
 <main>
 <header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna</strong><small id="status" role="status"></small><button id="library">📂 Moje hry</button></header>
@@ -100,7 +164,13 @@ aside{margin-top:0}
 <p>Hry zůstávají jen v tomto prohlížeči. Do názvu nepiš osobní údaje. Vymazáním dat prohlížeče o ně můžeš přijít. Ulož si zálohu každé hry.</p>
 <button id="export">🎮 Stáhnout hru (HTML)</button>
 </dialog>
+<dialog id="wizard"></dialog>
+<dialog id="sheet"></dialog>
+<dialog id="painter"></dialog>
 </main>
+<script src="art.js"></script>
+<script src="model.js"></script>
 <script src="game.js"></script>
+<script src="workshop.js"></script>
 <script src="editor.js"></script>
 </html>

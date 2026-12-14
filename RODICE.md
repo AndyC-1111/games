@@ -1,12 +1,26 @@
 # Herní dílna pro rodiče
 
-Otevřete na portálu **Herní dílna**. Nahoře přepište jméno hry. V nabídce **Moje hry** lze založit další hru nebo přepnout na starší. Projekty patří konkrétnímu prohlížeči a adrese webu. Smazání dat, soukromé okno nebo ztráta zařízení mohou znamenat ztrátu her.
+Otevřete na portálu **Herní dílna**. Průvodce se spustí poprvé a pak přes **Moje hry → Nová hra**. Dítě může kdykoliv přeskočit zbývající otázky. Při prvním pokusu se hodí ukázka **Rovná cesta**. Zkuste třeba ponorku v pravěku a výhru za nasbírání všech krystalů.
+
+## Od nápadu ke hře
+
+1. **Mapa.** Vyberte 14 × 8 nebo 21 × 12 polí. Velikost platí pro celou hru. Na prázdné mapě postavte řadu plošin, nad ni umístěte start a dál cíl. Pro každou z nejvýše 30 úrovní lze vybrat prázdnou mapu nebo ukázku.
+2. **Stavění.** Klepněte na nástroj a potom do mapy. Plošiny můžete táhnout prstem. Start a cíl se při dalším umístění přestěhují. Guma maže, **Zpět** vrací poslední úpravy včetně přidání úrovně. Na klávesnici použijte tabulátor pro výběr mapy, šipky a Enter.
+3. **Knihovna.** Vyberte skupinu, obrázek, případně přepište jméno a klepněte na **Použít**. Na jedné mapě mohou být vedle sebe různé poklady. Všechny reagují na stejné pravidlo pro poklad. Dekorace jsou průchozí. V části **Svět a hrdina** klepněte na náhled světa nebo postavy. Hrdinovi můžete dát jméno a vlastní barvu.
+4. **Nakreslit.** Na průhledné mřížce 16 × 16 vyzkoušejte tužku, výplň, gumu nebo krok zpět. Zvolte funkci obrázku a stiskněte **Uložit a použít**. Teprve tím se obrázek připojí k projektu. Hrdina se nastaví rovnou, ostatní obrázky položte na mapu. Pro změnu použijte **Knihovna → Moje obrázky → obrázek → Upravit**. Změna se projeví všude v dané hře. Funkce hotové kresby zůstává stejná. Do každé hry se vejde 40 vlastních obrázků.
+5. **Pravidla.** Pod slovem KDYŽ je událost, pod POTOM vyberte následek. Například při sebrání pokladu přidejte život, při vypršení času zvolte výhru. Čas nastavte na 30 sekund. Nula čas vypne. Pro hru bez cíle lze vyhrát také nasbíráním všech pokladů nebo dosažením bodové hranice. Bez startu nelze úroveň spustit.
+6. **Pohyb a Pokročilé.** Zkuste jinou gravitaci jen v jedné úrovni. Nepřátelé se mohou pohybovat do prázdného sousedního políčka vlevo a vpravo. Lze vypnout ukazování skóre i počítání životů.
+7. **Vyzkoušet hru** začíná ve vybrané úrovni. Použijte šipky a pro skok šipku nahoru či mezerník. Na tabletu držte směr a druhým prstem skočte. **Do dílny** vrátí původní mapu. Ověřte, že je možné vyhrát. Dílna neřeší mapu za dítě.
+
+Čas, nasbírané předměty, dočasná zrychlení a bodová hranice se počítají pro každou úroveň zvlášť. Celkové skóre se přenáší dál. „Další úroveň“ na poslední mapě znamená výhru. Akce „Otevři cíl“ cíl zamkne do splnění události. Pokud současně požadujete všechny poklady, musí být splněno obojí. Při vypnutých životech se hrdina po pádu vrátí na start bez ztráty života.
+
+## Uložení a soukromí
+
+Hry patří konkrétnímu prohlížeči a adrese webu. Smazání dat, soukromé okno nebo ztráta zařízení mohou znamenat ztrátu her. Staré zálohy lze načíst. Při další úpravě se knihovna uloží v nové verzi, kterou původní dílna neumí otevřít. Původní zálohy uschovejte.
 
 - U každé hry zvolte **Moje hry → Stáhnout zálohu**. Soubor JSON uschovejte mimo zařízení. **Načíst zálohu** vytvoří další kopii. Při hlášení „Neuloženo“ zálohujte před zavřením stránky.
 - Úpravy dělejte v jedné kartě. Před zavřením počkejte na „Uloženo“. Při změnách v jiné kartě nejdřív stáhněte zálohy všech rozpracovaných her v kartě s varováním. Potom ji obnovte a načtěte potřebné zálohy jako kopie. Při poškození knihovny dílna chrání původní data před zápisem. Zálohujte čitelné hry a ověřte kopie v jiném prohlížeči.
-- Ve Stavění vyberte dílek a klepněte do mapy. Na klávesnici přejděte tabulátorem na mapu, šipkami vyberte místo a Enterem položte dílek. Guma maže, Zpět vrací i přidání úrovně. Každá úroveň má 14 × 8 polí, hra nejvýše 30 úrovní.
-- **Vyzkoušet hru** začíná ve vybrané úrovni. Pro celou zkoušku vyberte první. Pohyb ovládají šipky, skok šipka nahoru nebo mezerník. Na dotykové obrazovce podržte směr a druhým prstem skočte. Nepřátelé stojí na místě. Ověřte, že ze startu lze dojít k vlajce a případně sebrat všechny mince.
-- **Moje hry → Stáhnout hru (HTML)** uloží samostatnou hru od první úrovně. Otevřete ji v prohlížeči. K dalším úpravám potřebujete JSON.
+- **Moje hry → Stáhnout hru (HTML)** uloží samostatnou hru od první úrovně. K dalším úpravám potřebujete JSON. Veřejný soubor obsahuje názvy, pravidla a použité kresby vybraného projektu. Zkontrolujte je před zveřejněním.
 
 ## Veřejný katalog spravuje rodič
 
