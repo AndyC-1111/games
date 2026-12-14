@@ -26,7 +26,15 @@ def local(route):
 def verify(page, folder):
     page.route("**/*", local)
     page.goto(url)
-    assert page.locator(".slot").count() == 2
+    expect(page.locator("article.slot h3")).to_have_text(["První hra", "Další hra"])
+    games = page.locator("a.game").all()
+    published = [f.parent.relative_to(root).as_posix() + "/" for f in root.glob("published/*/index.html")]
+    assert sorted(game.get_attribute("href") for game in games) == sorted(published)
+    for game in games:
+        game.tap()
+        expect(page.locator("#score")).to_contain_text("Úroveň 1")
+        expect(page.locator("article canvas")).to_be_visible()
+        page.go_back()
     page.tap("header a")
     page.locator("#wizard select").first.select_option("path")
     page.tap("#wizard button.gold")

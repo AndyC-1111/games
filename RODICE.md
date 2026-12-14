@@ -42,12 +42,18 @@ Po smazání otevřené hry dílna vybere následující hru v seznamu, na konci
 ## Veřejný katalog spravuje rodič
 
 1. Vyzkoušejte všechny úrovně, zkontrolujte název bez osobních údajů. Publikujte pouze vlastní HTML přímo z dílny. Cizí HTML může na stejné doméně číst i přepsat místní hry. Zálohy JSON nezveřejňujte. Veřejná stránka běží u GitHubu, který při návštěvě zpracovává IP adresu. Dílna sama neposílá projekty na server. GitHub používejte jen na zařízení pod kontrolou rodiče.
-2. Přejmenujte soubor třeba na les.html. V AndyC-1111/games vytvořte z main větev hra-les. Na této větvi v kořeni zvolte **Add file → Upload files**, nahrajte les.html a potvrďte **Commit changes**.
-3. Ve stejné větvi otevřete index.html a klikněte na tužku. Hned za značku `<div class="grid">` vložte kartu a změnu uložte do hra-les.
+2. Pro každou hru zvolte novou složku, například `published/les/`. Uložte do ní původní HTML pod názvem `index.html`. V repozitáři AndyC-1111/games vytvořte z main větev hra-les a nahrajte do ní složku se hrou.
+3. V téže větvi upravte hlavní `index.html`. Hned za značku `<div class="grid">` vložte kartu a upravte její název a odkaz. Cesta začíná bez lomítka, aby fungovala pod `/games/`.
 
 ```html
-<article class="slot"><span>🌲</span><h3><a style="color:white" href="./les.html">Lesní výprava</a></h3><p>Doskoč k vlajce!</p></article>
+<a class="slot game" href="published/les/">
+  <span aria-hidden="true">🌲</span>
+  <h3>Lesní výprava</h3>
+  <strong>▶ Spustit hru</strong>
+</a>
 ```
 
 4. **Compare & pull request → Create pull request** do main. Zkontrolujte oba soubory v **Files changed**. Po schválení rodičem použijte **Merge pull request → Confirm merge**.
 5. Pokud Pages ještě neběží, v **Settings → Pages → Deploy from a branch** nastavte main a /(root), potom **Save**. Po dokončení nasazení v **Actions** ověřte odkaz na https://andyc-1111.github.io/games/. Veřejná hra bude dostupná každému s odkazem.
+
+Když už hru nechcete na portálu, odstraňte v jednom pull requestu její kartu a příslušnou složku v `published/`. Původní soubor zůstane v historii veřejného repozitáře.
