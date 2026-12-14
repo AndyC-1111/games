@@ -1,0 +1,17 @@
+{
+  "id": "/games/studio/",
+  "name": "Herní dílna",
+  "short_name": "Herní dílna",
+  "description": "Vytvoř si vlastní hru, nakresli hrdinu a vyzkoušej pravidla.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101226",
+  "theme_color": "#302352",
+  "icons": [
+    {"src": "icons/dilna-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/dilna-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/dilna-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

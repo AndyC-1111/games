@@ -2,6 +2,15 @@
 
 Otevřete na portálu **Herní dílna**. Průvodce se spustí poprvé a pak přes **Moje hry → Nová hra**. Dítě může kdykoliv přeskočit zbývající otázky. Při prvním pokusu se hodí ukázka **Rovná cesta**. Zkuste třeba ponorku v pravěku a výhru za nasbírání všech krystalů.
 
+## Na tabletu s Androidem
+
+1. V běžném profilu Chromu otevřete přímo [Herní dílnu](https://andyc-1111.github.io/games/studio/). Při prvním otevření potřebujete internet. Vyčkejte na načtení dílny.
+2. Pokud Chrome nabídne instalaci, použijte **Moje hry → Instalovat dílnu**. Případně otevřete nabídku Chromu **⋮ → Přidat na plochu → Instalovat**. Přesné názvy se mohou lišit. Samotný zástupce může stránku otevírat v kartě.
+3. Nainstalovanou dílnu spouštějte ikonou na ploše. Otevře se bez adresního řádku. Tlačítkem se čtyřmi rohy můžete zapnout celou obrazovku a stejným tlačítkem ji zase ukončit. Zobrazí se v podporovaných prohlížečích.
+4. Na šířku zůstane mapa nebo kresba vlevo. Další nástroje najdete posunutím pravého sloupce. V průvodci se posouvají jen otázky a obrázky.
+
+Po úspěšném prvním stažení můžete dílnu otevřít i bez internetu. Odkaz na portál vede mimo nainstalovanou aplikaci a může vyžadovat připojení. Při aktualizaci nejdřív uložte kresbu, počkejte na **Uloženo**, zavřete všechna okna a karty dílny a otevřete ji znovu. Rozpracovanou hru aktualizace sama nezavře. Kvůli nové verzi nemažte data prohlížeče. Před odinstalováním nebo přechodem na jiný profil si uložte zálohy JSON.
+
 ## Od nápadu ke hře
 
 1. **Mapa.** Vyberte 14 × 8 nebo 21 × 12 polí. Velikost platí pro celou hru. Na prázdné mapě postavte řadu plošin, nad ni umístěte start a dál cíl. Pro každou z nejvýše 30 úrovní lze vybrat prázdnou mapu nebo ukázku.
