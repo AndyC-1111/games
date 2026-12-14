@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herní dílna</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#faf8ff;background:radial-gradient(ellipse at top left,#302352,transparent 65%),#101226;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1160px,96%);margin:auto;padding:16px 0}
+header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{padding-bottom:14px;border-bottom:1px solid #49436c}
+strong{font-size:clamp(18px,3vw,26px)}
+small{color:#70edce;margin-left:auto}
+button,a,select,input{font:inherit;font-weight:700;color:inherit;background:#303453;border:1px solid #464b73;border-radius:13px;padding:10px 14px;cursor:pointer;text-decoration:none;min-height:46px;touch-action:manipulation}
+button:hover,a:hover{border-color:white}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.5}
+.active{background:#7247df;border-color:#bcabff}
+.gold{background:#ffcf51;color:#2c2049;border-color:#ffe985;box-shadow:0 3px #cc803d}
+#name{background:transparent;border:0;border-bottom:2px dashed #8074ab;border-radius:0;font-size:clamp(20px,3vw,30px);flex:1;min-width:160px;padding-left:0;cursor:text}
+section nav{margin:14px 0}
+#guide{background:#403675;padding:8px 14px;margin-bottom:12px;border-radius:16px}
+#guide button{margin-left:10px}
+#layout{display:grid;grid-template-columns:1fr 254px;gap:16px;align-items:start}
+article,aside,dialog{background:#1d203b;padding:14px;border:1px solid #3a3f63;border-radius:22px;min-width:0;color:inherit}
+article nav{justify-content:space-between}
+#coords{margin-left:auto;color:#ccc6ef}
+canvas{display:block;width:100%;margin-top:12px;border-radius:12px;touch-action:none;image-rendering:pixelated}
+aside h3{margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles button{padding:6px;font-size:14px}
+.tiles canvas{width:38px;margin:auto}
+p{color:#c8c9e6}
+label,aside select,aside input,#list button{display:block;width:100%;margin:7px 0;overflow-wrap:anywhere}
+input[type=range]{padding:0;accent-color:#bb96ff}
+dialog{width:min(95%,520px)}
+dialog::backdrop{background:#08091dcc}
+dialog button{margin:4px}
+dialog nav{justify-content:space-between}
+.playing #layout{display:block}
+.playing main{max-width:min(1000px,calc((100dvh - 185px)*1.75))}
+#pad{margin-top:12px;justify-content:start;touch-action:none;user-select:none}
+#pad button{touch-action:none;width:24%;font-size:22px}
+#pad button:last-child{margin-left:auto;width:36%}
+@media(max-width:850px){
+#layout{display:block}aside{margin-top:10px}.tiles{grid-template-columns:repeat(4,1fr)}
+button,a,select{padding:8px;font-size:14px}article,aside{padding:8px}
+#name{min-width:100%}small{order:4;width:100%}header button{margin-left:auto}
+#coords{font-size:12px}#tabs{gap:4px}
+}
+@media(max-height:500px){
+.playing main{max-width:96%;padding:0}
+.playing article{display:grid;grid-template-columns:1fr 120px;padding:0}
+#hud{grid-column:span 2}#pad button,#pad button:last-child{width:100%}
+.playing canvas{max-height:calc(100dvh - 60px);width:auto;max-width:100%;margin:4px auto}
+}
+</style>
+<main>
+<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna</strong><small id="status" role="status"></small><button id="library">📂 Moje hry</button></header>
+<section id="edit">
+<nav><input id="name" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
+<nav id="tabs"></nav>
+<div id="guide" hidden></div>
+</section>
+<div id="layout">
+<article>
+<nav id="levels"><select id="level" aria-label="Úroveň"></select><button id="add">＋ Úroveň</button><span id="coords">Klepni do mapy</span></nav>
+<nav id="hud" hidden><button id="back">← Do dílny</button><b id="score"></b><button id="again">↻ Znovu</button></nav>
+<canvas width="896" height="512" tabindex="0" aria-label="Mapa hry"></canvas>
+<nav id="pad" hidden><button>◀</button><button>▶</button><button class="gold">▲ Skok</button></nav>
+</article>
+<aside id="panel"></aside>
+</div>
+<dialog><nav><strong>Moje hry</strong><button id="close">✕ Zavřít</button></nav>
+<div id="list"></div>
+<button id="create" class="gold">＋ Nová hra</button>
+<h3>Aktuální hra</h3>
+<button id="download">💾 Stáhnout zálohu</button>
+<button id="upload">📥 Načíst zálohu</button><input type="file" accept=".json" hidden id="file">
+<p>Hry zůstávají jen v tomto prohlížeči. Vymazáním jeho dat o ně můžeš přijít. Ulož si zálohu každé hry.</p>
+<button id="export">🎮 Stáhnout hru (HTML)</button>
+</dialog>
+</main>
+<script src="game.js"></script>
+<script src="editor.js"></script>
+</html>
