@@ -162,12 +162,30 @@ dialog{padding:10px}
 <p id="update" hidden>Nová verze je připravená. Po uložení zavři všechna okna dílny a pak ji znovu otevři.</p>
 <button id="install" hidden>Instalovat dílnu</button>
 <div id="list"></div>
+<p id="empty" hidden>Zatím tu nemáš žádné hry. Vytvoř novou nebo načti zálohu.</p>
 <button id="create" class="gold">＋ Nová hra</button>
-<h3>Aktuální hra</h3>
+<h3 id="currentTitle">Aktuální hra</h3>
 <button id="download">💾 Stáhnout zálohu</button>
 <button id="upload">📥 Načíst zálohu</button><input type="file" accept=".json" hidden id="file">
 <p>Hry zůstávají jen v tomto prohlížeči. Do názvu nepiš osobní údaje. Vymazáním dat prohlížeče o ně můžeš přijít. Ulož si zálohu každé hry.</p>
 <button id="export">🎮 Stáhnout hru (HTML)</button>
+<a id="portal" href="../" hidden>← Na portál</a>
+</dialog>
+<template id="trashIcon">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7"/>
+</svg>
+</template>
+<dialog id="remove" aria-labelledby="removeTitle" aria-describedby="removeInfo removeWarning">
+<strong id="removeTitle">Smazat hru „<bdi id="removeName"></bdi>“?</strong>
+<p id="removeInfo"></p>
+<p id="removeWarning">Smazání nejde vrátit. Nejdřív si můžeš stáhnout zálohu této hry.</p>
+<button id="backupGame">💾 Stáhnout zálohu</button>
+<p id="removeError" class="error" role="alert" hidden></p>
+<nav>
+<button id="keep" autofocus>Zrušit</button>
+<button id="confirmRemove">Smazat hru</button>
+</nav>
 </dialog>
 <dialog id="wizard"></dialog>
 <dialog id="sheet"></dialog>

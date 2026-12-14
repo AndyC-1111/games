@@ -129,3 +129,17 @@ dialog{overscroll-behavior:contain}
   #wizard .gallery{margin:6px 0}
   #wizard h3{margin:4px 0;font-size:16px}
 }
+
+/* Moje hry – jméno a koš jsou samostatné dotykové cíle. */
+#list .gameRow{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:10px;margin:9px 0}
+#list .gameRow button{margin:0;min-width:0}
+#list .trash{padding:8px;color:#ffadba}
+.trash svg{display:block;width:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#remove{overflow-wrap:anywhere}
+#removeTitle{font-size:21px}
+#removeInfo{margin:4px 0}
+#removeWarning{color:#ffda79}
+#remove nav{margin-top:12px}
+#confirmRemove{background:#a82948;border-color:#ff8aa5;color:white}
+#portal{display:inline-block}
+body.empty main>:not(dialog){display:none!important}
