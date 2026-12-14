@@ -19,25 +19,80 @@ function valid(p){
     Array.isArray(p.maps)&&p.maps.length>0&&p.maps.length<=30&&p.maps.every(m=>Array.isArray(m)&&m.length===112&&
       m.every(t=>typeof t==='string'&&Object.hasOwn(tools,t))&&['S','F'].every(t=>m.filter(v=>v===t).length===1))
 }
-const key='herni-dilna-v1'
-let data={items:[fresh()],current:0,tour:1},blocked=false
-try{
-  const saved=localStorage.getItem(key)
-  if(saved){
-    const d=JSON.parse(saved)
-    if(!Array.isArray(d.items)||!d.items.every(valid)||!Number.isInteger(d.current)||!d.items[d.current])throw Error()
-    data=d
-  }
-}catch{blocked=true}
-let p=data.items[data.current],n=0,tab=0,tool='C',historyList=[],cursor=-1
-function save(){
-  try{
-    if(blocked)throw Error()
-    localStorage.setItem(key,JSON.stringify(data))
-    $('status').textContent='✓ Uloženo'
-  }catch{$('status').textContent='⚠ Neuloženo! Stáhni zálohu v Moje hry.'}
-  $('undo').disabled=!historyList.length
+// Do souborů ani do historie nepřenášej neznámá pole z cizí zálohy.
+const fields=Object.keys(fresh())
+function project(item){
+  if(!valid(item))throw Error()
+  const clean=Object.fromEntries(fields.map(k=>[k,item[k]]))
+  if(!clean.name.trim())clean.name='Moje hra'
+  return clean
 }
+const key='herni-dilna-v1'
+let data={items:[fresh()],current:0,tour:1}
+let saved=null,warning='',pending=false
+try{
+  saved=localStorage.getItem(key)
+  if(saved!==null){
+    const d=JSON.parse(saved)
+    if(!Array.isArray(d.items))throw Error()
+    const items=d.items.filter(valid)
+    if(items.length!==d.items.length||!items.length){
+      // Zachovej původní záznam a umožni zálohovat čitelné hry.
+      warning='Některé hry nejdou přečíst.'
+    }
+    if(items.length){
+      data={items:items.map(project),current:Math.max(0,items.indexOf(d.items[d.current])),
+        tour:[0,1,2,3].includes(d.tour)?d.tour:0}
+    }
+  }
+}catch{warning='Hry nejdou načíst.'}
+let p=data.items[data.current],n=0,tab=0,tool='C',historyList=[],cursor=-1
+function confirmLeave(e){
+  e.preventDefault()
+  e.returnValue=''
+}
+function report(problem,unsaved){
+  const el=$('status')
+  el.textContent=problem?'⚠ '+problem+' Neuloženo! V Moje hry stáhni zálohu.':'✓ Uloženo'
+  el.classList.toggle('error',!!problem)
+  if(unsaved)window.addEventListener('beforeunload',confirmLeave)
+  else window.removeEventListener('beforeunload',confirmLeave)
+}
+let baseline=JSON.stringify(data)
+function write(){
+  pending=false
+  const next=JSON.stringify(data)
+  try{
+    // Starší karta nesmí obnovit smazané hry ani přepsat novější knihovnu.
+    if(!warning&&localStorage.getItem(key)!==saved)warning='Hry se změnily jinde.'
+    if(warning)return report(warning,next!==baseline)
+    if(saved===null||next!==baseline){
+      localStorage.setItem(key,next)
+      saved=next
+    }
+    baseline=next
+    report('',false)
+  }catch{report('Uložení se nezdařilo.',next!==baseline)}
+}
+function save(){
+  $('undo').disabled=!historyList.length
+  if(pending)return
+  // V podporovaných prohlížečích zamkni čtení i zápis pro současné změny ve dvou kartách.
+  if(!warning&&navigator.locks){
+    if(JSON.stringify(data)!==baseline){
+      $('status').textContent='Ukládám…'
+      window.addEventListener('beforeunload',confirmLeave)
+    }
+    pending=true
+    navigator.locks.request(key,write).catch(()=>{
+      pending=false
+      report('Uložení se nezdařilo.',true)
+    })
+  }else write()
+}
+window.addEventListener('storage',e=>{
+  if(e.key===key||e.key===null)save()
+})
 function remember(){
   historyList.push([structuredClone(p),n])
   if(historyList.length>60)historyList.shift()
@@ -69,6 +124,7 @@ const missions=[
   'Nejde vyskočit na plošinu? Posuň ji o políčko níž a zkus to znovu. Tak se opravuje chyba!'
 ]
 function render(){
+  pointer=null
   save()
   $('name').value=p.name
   $('level').replaceChildren(...p.maps.map((_,i)=>new Option('Úroveň '+(i+1),i,false,n===i)))
@@ -129,7 +185,7 @@ function draw(){
     c.strokeStyle='white';c.lineWidth=2;c.strokeRect(cursor%14*32+1,Math.floor(cursor/14)*32+1,30,30)
   }
 }
-let pointer=null,recorded=false
+let pointer=null,recorded=false,lastCell=null
 function paint(i){
   const m=p.maps[n]
   $('coords').textContent='X '+i%14+' · Y '+Math.floor(i/14)
@@ -139,19 +195,32 @@ function paint(i){
   if('SF'.includes(tool))m[m.indexOf(tool)]='.'
   m[i]=tool
   if(data.tour===1&&tool==='C'){data.tour=2;guide()}
-  save();draw()
+  return true
 }
 function touch(e){
   const r=canvas.getBoundingClientRect()
   const x=Math.floor((e.clientX-r.left)*14/r.width),y=Math.floor((e.clientY-r.top)*8/r.height)
-  if(x>=0&&x<14&&y>=0&&y<8)paint(y*14+x)
+  if(x<0||x>=14||y<0||y>=8){lastCell=null;return}
+  // Při rychlém tahu nemusí tablet poslat událost pro každé políčko.
+  const from=lastCell||{x,y}
+  const dx=x-from.x,dy=y-from.y
+  const steps=Math.max(1,Math.abs(dx),Math.abs(dy))
+  let changed=false
+  for(let i=1;i<=steps;i++){
+    const col=Math.round(from.x+dx*i/steps),row=Math.round(from.y+dy*i/steps)
+    if(paint(row*14+col))changed=true
+  }
+  lastCell={x,y}
+  if(changed){save();draw()}
 }
 canvas.onpointerdown=e=>{
   if($('edit').hidden||tab||pointer!==null)return
-  cursor=-1;recorded=false;pointer=e.pointerId;canvas.setPointerCapture(pointer);touch(e)
+  cursor=-1;recorded=false;lastCell=null;pointer=e.pointerId;canvas.setPointerCapture(pointer);touch(e)
 }
 canvas.onpointermove=e=>{if(pointer===e.pointerId&&!('SF'.includes(tool)))touch(e)}
-canvas.onlostpointercapture=()=>pointer=null
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(e.pointerId===pointer)pointer=null
+}
 canvas.onkeydown=e=>{
   if($('edit').hidden||tab)return
   const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-14,ArrowDown:14}
@@ -159,7 +228,7 @@ canvas.onkeydown=e=>{
     e.preventDefault()
     if(cursor<0)cursor=0
     if(e.key in delta)cursor=Math.min(111,Math.max(0,cursor+delta[e.key]))
-    else {recorded=false;paint(cursor)}
+    else {recorded=false;if(paint(cursor))save()}
     draw()
   }
 }
@@ -168,11 +237,12 @@ $('undo').onclick=()=>{
   data.items[data.current]=p;render()
 }
 $('name').onfocus=()=>{$('name').select()}
-$('name').oninput=e=>{remember();p.name=e.target.value;save()}
-$('name').onchange=()=>{if(!p.name.trim()){p.name='Moje hra';render()}}
+$('name').oninput=e=>{remember();p.name=e.target.value.trim()?e.target.value:'Moje hra';save()}
+$('name').onchange=()=>{$('name').value=p.name}
 $('level').onchange=e=>{n=+e.target.value;render()}
 $('add').onclick=()=>{remember();n=p.maps.push(board())-1;render()}
 function mode(play){
+  pointer=null
   document.body.classList.toggle('playing',play)
   for(const el of [document.querySelector('header'),$('edit'),$('panel'),$('levels')])el.hidden=play
   $('hud').hidden=$('pad').hidden=!play
@@ -199,8 +269,7 @@ $('file').onchange=async e=>{
   if(!file)return
   try{
     if(file.size>100000)throw Error()
-    const item=JSON.parse(await file.text())
-    if(!valid(item))throw Error()
+    const item=project(JSON.parse(await file.text()))
     openGame(data.items.push(item)-1)
   }catch{alert('Tuhle zálohu neumím přečíst. Vyber soubor JSON z dílny.')}
 }
@@ -216,8 +285,10 @@ $('export').onclick=()=>{
   article.querySelector('#levels').remove()
   article.querySelector('#back').remove()
   article.querySelectorAll('nav').forEach(el=>el.hidden=false)
+  article.querySelector('#score').textContent=''
   const json=JSON.stringify(p).replaceAll('<','\\u003c')
   download(`<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Hra</title>${document.querySelector('style').outerHTML}
   <body class="playing"><main>${article.outerHTML}</main>
   <script>const project=JSON.parse(${JSON.stringify(json)});document.title=project.name;(${engine.toString()})().start(project)</script></body></html>`,'html','text/html')

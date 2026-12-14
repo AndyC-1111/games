@@ -124,7 +124,11 @@ function engine(){
     let nx=Math.max(0,Math.min(424,x+dx))
     const edge=nx+(dx>0?23.99:0)
     if(!solid(edge,y)&&!solid(edge,y+25.99))x=nx
-    if(ground&&(keys.has('ArrowUp')||performance.now()<jumpUntil))vy=-Math.sqrt(2*g.gravity*g.jump*32)
+    if(ground&&(keys.has('ArrowUp')||performance.now()<jumpUntil)){
+      // Rezerva na zaokrouhlení v pevném kroku, aby šlo vyskočit na zvolený počet polí.
+      vy=-Math.sqrt(2*g.gravity*(g.jump*32+0.5))-g.gravity/240
+      jumpUntil=0
+    }
     vy+=g.gravity/120
     let ny=y+vy/120
     const foot=ny+(vy>=0?25.99:0)

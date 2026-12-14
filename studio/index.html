@@ -2,6 +2,7 @@
 <html lang="cs">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Herní dílna</title>
 <style>
 *{box-sizing:border-box}
@@ -13,6 +14,8 @@ header{padding-bottom:14px;border-bottom:1px solid #49436c}
 strong{font-size:clamp(18px,3vw,26px)}
 small{color:#70edce;margin-left:auto}
 button,a,select,input{font:inherit;font-weight:700;color:inherit;background:#303453;border:1px solid #464b73;border-radius:13px;padding:10px 14px;cursor:pointer;text-decoration:none;min-height:46px;touch-action:manipulation}
+.error{color:#ffda79;font-weight:700}
+header a{min-width:46px;text-align:center}
 button:hover,a:hover{border-color:white}
 button:active{transform:translateY(2px)}
 button:disabled{opacity:.5}
@@ -46,8 +49,24 @@ dialog nav{justify-content:space-between}
 @media(max-width:850px){
 #layout{display:block}aside{margin-top:10px}.tiles{grid-template-columns:repeat(4,1fr)}
 button,a,select{padding:8px;font-size:14px}article,aside{padding:8px}
+#name{font-size:20px}
+}
+@media(max-width:550px){
 #name{min-width:100%}small{order:4;width:100%}header button{margin-left:auto}
 #coords{font-size:12px}#tabs{gap:4px}
+}
+@media(max-height:850px) or (max-width:850px){
+main{padding:7px 0}
+header{padding-bottom:6px}
+section nav{margin:7px 0}
+#name{padding-block:3px}
+#guide{padding:5px 10px}
+#guide button{margin-left:4px}
+}
+@media(max-width:850px) and (orientation:landscape){
+#layout{grid-template-columns:1fr 190px;gap:8px;display:grid}
+aside{margin-top:0}
+.tiles{grid-template-columns:1fr 1fr}
 }
 @media(max-height:500px){
 .playing main{max-width:96%;padding:0}
@@ -59,7 +78,7 @@ button,a,select{padding:8px;font-size:14px}article,aside{padding:8px}
 <main>
 <header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna</strong><small id="status" role="status"></small><button id="library">📂 Moje hry</button></header>
 <section id="edit">
-<nav><input id="name" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
+<nav><input id="name" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
 <nav id="tabs"></nav>
 <div id="guide" hidden></div>
 </section>
@@ -78,7 +97,7 @@ button,a,select{padding:8px;font-size:14px}article,aside{padding:8px}
 <h3>Aktuální hra</h3>
 <button id="download">💾 Stáhnout zálohu</button>
 <button id="upload">📥 Načíst zálohu</button><input type="file" accept=".json" hidden id="file">
-<p>Hry zůstávají jen v tomto prohlížeči. Vymazáním jeho dat o ně můžeš přijít. Ulož si zálohu každé hry.</p>
+<p>Hry zůstávají jen v tomto prohlížeči. Do názvu nepiš osobní údaje. Vymazáním dat prohlížeče o ně můžeš přijít. Ulož si zálohu každé hry.</p>
 <button id="export">🎮 Stáhnout hru (HTML)</button>
 </dialog>
 </main>
