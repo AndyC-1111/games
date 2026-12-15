@@ -44,8 +44,8 @@ def verify(page, folder):
     board = page.locator("article canvas").bounding_box()
     page.touchscreen.tap(board["x"] + board["width"] * 2.5 / 14,
                          board["y"] + board["height"] * 6.5 / 8)
-    page.get_by_text("⚡ Pravidla").tap()
-    page.locator(".rule select").first.select_option("win")
+    page.get_by_text("⚡ Pravidla", exact=True).tap()
+    page.locator("#rule-C").select_option("win")
     expect(page.locator("#status")).to_have_text("✓ Uloženo")
     page.reload()
     assert page.evaluate("p.maps[0][86]==='U0' && p.art[0].pixels==='8'.repeat(256)")
@@ -112,7 +112,7 @@ def rules(page):
       simulate('Výhra',{empty:'win'},{lives:1},'E')
       simulate('Výhra',{E:'win'},{patrol:60},'E')
       simulate('Výhra',{score:'open'},{threshold:2},'C',3000)
-      simulate('Výhra',{},{width:21,all:true},'D',4500)
+      simulate('Výhra',{},{width:21,height:12,all:true},'D',4500)
       simulate('Výhra',{},{useLives:false,showScore:false},'D',3000)
       const draft=fresh()
       draft.art=['D','P','A'].map(role=>({role,name:role,pixels:'4'.repeat(256)}))
@@ -124,7 +124,7 @@ def rules(page):
       const old={version:1,hero:2,name:'Dřívější hra',world:1,reward:1,all:false,
         speed:160,jump:3,gravity:900,lives:3,maps:[board(14,'path').map(t=>t[0])]}
       const converted=project(old)
-      if(converted.hero!=='A2'||converted.version!==2||old.version!==1)throw Error('Převod')
+      if(converted.hero!=='A2'||converted.version!==3||old.version!==1)throw Error('Převod')
       for(const invalid of [{hero:'U1'},{rules:{...converted.rules,C:'alert()'}},
         {art:[{name:'x',role:'P',pixels:'!'.repeat(256)}]},{maps:[['U0']]}]){
         let rejected=false
