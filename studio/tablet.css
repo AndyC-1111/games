@@ -150,10 +150,11 @@ body.empty main>:not(dialog){display:none!important}
 .types button[aria-pressed=true]{border-color:#9cf4e4;background:#344772;box-shadow:inset 0 0 0 1px #9cf4e4}
 .types svg{float:left;width:34px;margin:4px 12px 4px 0;fill:none;stroke:#87f5dd;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:650px){
-  .mapSetup{display:flex;flex-wrap:wrap;gap:0 12px}
-  #wizard .mapSetup label{flex:1;min-width:0}
-  #wizard .mapSetup label:first-child{flex:1.55}
-  #wizard .mapSetup p{width:100%;margin:0}
+  #wizard .mapSetup{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 12px}
+  #wizard .mapSetup label{grid-column:span 2;margin:5px 0}
+  #wizard .mapSetup label:nth-child(-n+2){grid-column:span 3}
+  #wizard .mapSetup p{grid-column:1/-1;margin:0}
+  #wizard .mapSetup select{font-size:14px}
   #wizard section h3{margin:8px 0}
 }
 @media(max-width:500px){
@@ -175,3 +176,32 @@ body.empty main>:not(dialog){display:none!important}
 #overview.tall{height:110px}
 #panel select{max-width:100%}
 #panel button{overflow-wrap:anywhere;max-width:100%}
+
+/* Rychlé volby průvodce a třídění knihovny. */
+.filters,.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px}
+.filters{grid-template-columns:minmax(0,1fr) auto}
+.filters button,.pairs button{margin:0 0 12px;min-height:48px;overflow-wrap:anywhere}
+.pairs p{grid-column:1/-1;margin:0 0 6px}
+.pairs canvas{width:48px;height:48px;margin:0 auto 6px}
+#sheet .current{position:static}
+.current button[aria-pressed=true]{color:#ffdc63}
+#sheet input[type=checkbox]{width:24px;min-height:24px;height:24px;vertical-align:middle;accent-color:#795cff}
+#sheet .check{display:flex;align-items:center;gap:12px;padding:8px 10px;background:#282c4b;border-radius:12px}
+#sheet .check input[type=number]{margin-left:auto;width:92px}
+#sheet .check label{flex:1}
+#sheet p.notice{color:#ffe28e}
+@media(max-width:460px){
+  .pairs{grid-template-columns:1fr}
+  #sheet .current{padding:6px;gap:4px}
+}
+#sections,.doneStamp{grid-column:1/-1}
+#panel .chapter{margin-bottom:8px}
+#panel .chapter summary{color:#92ebdb}
+#panel .chapter[open] summary{padding-bottom:4px}
+#sheet .check label{margin:0}
+#sheet .check label:has(input[type=number]){flex:0 1 165px;font-size:13px}
+#sheet .check input[type=number]{display:block;width:100%}
+#sheet .gallery button{min-height:60px}
+#panel .mapTools button{min-height:45px}
+#sheet .pairs input{max-width:100%}
+#sheet .current{position:static!important}

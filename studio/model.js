@@ -15,11 +15,87 @@ const choices={
 const preset=new Set(Object.entries(art.catalog).flatMap(([r,list])=>list.map((_,i)=>art.code(r,i))))
 const modes={platform:'Plošinovka',up:'Let nahoru',right:'Let doprava',top:'Dobrodružství shora'}
 const canScroll=g=>(g.mode==='up'||g.mode==='right')&&(g.width>21||g.height>12)
+const lengths=[5,15,30,60]
 function sizes(mode){
-  const small=[[14,8],[21,12]],wide=[[42,8],[70,8]],tall=[[14,24],[14,40]]
-  if(mode==='up')return [...small,...tall]
-  if(mode==='right')return [...small,...wide]
-  return [...small,...wide,...tall,[42,24]]
+  const small=[[14,8],[21,12]],wide=[[42,8],...lengths.map(n=>[n*14,8])],tall=[[14,24],...lengths.map(n=>[14,n*8])]
+  // Pro starší mapy 21 × 12 ponech cestu ke zvětšení bez oříznutí.
+  if(mode==='up')return [...small,...tall,[21,60]]
+  if(mode==='right')return [...small,...wide,[105,12]]
+  return [...small,...wide,...tall,[42,24],[70,24],[84,40],[140,48]]
+}
+function sizeTitle(w,h){
+  const screens=w*h/(w===21||h===12?252:112)
+  const name={1:'Malá hra',3:'Výlet',5:'Krátké dobrodružství',9:'Krajina',15:'Velký svět',30:'Obrovský svět',60:'Mega svět'}[screens]
+  const shape=screens===1?'':w>h&&h<=12?' →':h>w?' ↑':' ▦'
+  return name+shape+' · '+screens+' obr. · '+w+' × '+h
+}
+function sizeMenu(mode){
+  return sizes(mode).map(([w,h])=>[w+' × '+h,sizeTitle(w,h)])
+}
+function resizeMaps(g,width,height){
+  // Zachovej spodní hranu plošinovek a start letů vzhůru.
+  const shift=['platform','up'].includes(g.mode)?height-g.height:0
+  return g.maps.map(m=>{
+    const out=Array(width*height).fill('.')
+    m.forEach((t,i)=>{
+      if(t==='.')return
+      const x=i%g.width,y=Math.floor(i/g.width)+shift
+      if(x>=width||y<0||y>=height)throw Error('Na mapě by chyběly dílky. Zvol větší velikost.')
+      out[y*width+x]=t
+    })
+    return out
+  })
+}
+const goalNames={
+  finish:'Dojdi do cíle',loot:'Seber všechny poklady',items:'Nasbírej předměty',points:'Získej body',
+  all:'Poraz všechny nepřátele',kills:'Poraz nepřátele',boss:'Poraz všechny bossy',
+  stay:'Vydrž ve hře',limit:'Stihni to včas',clean:'Neztrať život',zones:'Navštiv části mapy'
+}
+function areas(g){
+  const size=gameSize(g)
+  return Math.ceil(g.width/size[0])*Math.ceil(g.height/size[1])
+}
+function gameSize(g){
+  return g.width===21||g.height===12?[21,12]:[14,8]
+}
+function goalFields(g){
+  return {items:['Kolik předmětů?',999],points:['Kolik bodů?',9999],kills:['Kolik nepřátel?',999],
+    stay:['Kolik sekund vydržet?',3600],limit:['Limit v sekundách',3600],zones:['Kolik částí mapy?',areas(g)]}
+}
+function validGoals(g,raw){
+  need(record(raw))
+  const fields=goalFields(g),goals={}
+  for(const [k,v] of Object.entries(raw)){
+    need(Object.hasOwn(goalNames,k)&&between(v,1,fields[k]?.[1]||1))
+    goals[k]=v
+  }
+  if(goals.stay&&goals.limit)need(goals.limit>goals.stay)
+  if(goals.zones)need(goals.zones>=2)
+  if(goals.limit||goals.clean)need(Object.keys(goals).some(k=>k!=='limit'&&k!=='clean'))
+  return goals
+}
+function foe(g,boss=false){
+  return {move:'still',speed:60,lives:boss?6:g.enemyLives,reward:boss?10:1,
+    fire:g.enemyShot.control==='auto',power:g.enemyShot.power,boss,wave:1}
+}
+const movements={still:'Stojí',route:'Hlídá řadu',sway:'Ze strany na stranu',fly:'Letí přímo',chase:'Jde za mnou'}
+function readExtras(raw,p,known){
+  need(['next','win'].includes(raw.goalAction))
+  p.goalAction=raw.goalAction;p.goals=validGoals(p,raw.goals)
+  need(record(raw.foes))
+  for(const [t,f] of Object.entries(raw.foes)){
+    need(known.has(t)&&art.role(t,p)==='E'&&record(f))
+    need(typeof f.move==='string'&&Object.hasOwn(movements,f.move)&&[30,60,90,120].includes(f.speed))
+    need(between(f.lives,1,99)&&between(f.reward,0,999)&&between(f.power,1,3)&&between(f.wave,1,9))
+    need(typeof f.fire==='boolean'&&typeof f.boss==='boolean')
+    const {move,speed,lives,reward,fire,power,boss,wave}=f
+    p.foes[t]={move,speed,lives,reward,fire,power,boss,wave}
+  }
+  for(const k of ['stars','recent']){
+    need(Array.isArray(raw[k])&&raw[k].length<=(k==='stars'?256:12))
+    need(raw[k].every(t=>known.has(t)&&t===art.look(t)))
+    p[k]=[...new Set(raw[k])]
+  }
 }
 const enemyEvents={
   E:'se dotknu nepřítele',stomp:'skočím nepříteli na hlavu',hit:'trefím nepřítele střelou',
@@ -46,7 +122,8 @@ function shot(enemy){
 function fresh(){
   const rules=Object.fromEntries(Object.keys(events).map(k=>[k,choices[k][0]]))
   Object.assign(rules,{stomp:'touch',hit:'damage',struck:'hurt',defeat:'none',clear:'none'})
-  return {version:3,name:'Moje hra',world:0,hero:'A',heroName:'',tint:0,speed:160,jump:3,gravity:900,lives:3,
+  return {version:4,goals:{},goalAction:'next',foes:{},stars:[],recent:[],
+    name:'Moje hra',world:0,hero:'A',heroName:'',tint:0,speed:160,jump:3,gravity:900,lives:3,
     reward:1,all:false,art:[],names:{},width:14,height:8,maps:[],rules,
     mode:'platform',auto:false,enemyLives:1,playerShot:shot(false),enemyShot:shot(true),
     bonus:Object.fromEntries(Object.keys(enemyEvents).map(k=>[k,'none'])),
@@ -131,7 +208,7 @@ function between(v,min,max){return Number.isInteger(v)&&v>=min&&v<=max}
 function short(s){return typeof s==='string'&&s.length<=40}
 function record(v){return v&&typeof v==='object'&&!Array.isArray(v)}
 function project(raw){
-  need(record(raw)&&[1,2,3].includes(raw.version)&&short(raw.name))
+  need(record(raw)&&[1,2,3,4].includes(raw.version)&&short(raw.name))
   const p=fresh()
   for(const [k,[,min,max,step]] of Object.entries(ranges)){
     need(between(raw[k],min,max)&&raw[k]%step===0)
@@ -145,14 +222,14 @@ function project(raw){
     p.hero=art.code('A',raw.hero)
     for(const m of raw.maps)need(Array.isArray(m)&&m.every(t=>['P','C','H','E','S','F','.'].includes(t))&&m.includes('S')&&m.includes('F'))
   }else{
-    need((raw.version===3||[14,21].includes(raw.width))&&between(raw.world,0,art.worlds.length-1))
+    need((raw.version>=3||[14,21].includes(raw.width))&&between(raw.world,0,art.worlds.length-1))
     need(short(raw.heroName)&&between(raw.tint,0,15))
     need(between(raw.timer,0,300)&&between(raw.threshold,1,999)&&[0,30,60,90].includes(raw.patrol))
     need(typeof raw.showScore==='boolean'&&typeof raw.useLives==='boolean')
     for(const k of ['width','hero','heroName','tint','timer','threshold','patrol','showScore','useLives'])p[k]=raw[k]
     need(record(raw.rules)&&record(raw.names))
     for(const k of Object.keys(events)){
-      if(k==='E'&&raw.version===3)continue
+      if(k==='E'&&raw.version>=3)continue
       need(choices[k].includes(raw.rules[k]))
       p.rules[k]=raw.rules[k]
     }
@@ -171,8 +248,15 @@ function project(raw){
   }
   p.world=raw.world
   const known=new Set([...preset,...p.art.map((_,i)=>'U'+i)])
-  if(raw.version===3){
+  if(raw.version===4){
+    for(const t of [...known]){
+      if(art.role(t,p)==='S')continue
+      for(const r of ['A','E','H','P','C','F','D'])known.add(art.assign(t,r,p))
+    }
+  }
+  if(raw.version>=3){
     readMode(raw,p,known)
+    if(raw.version===4)readExtras(raw,p,known)
     if(p.mode!=='platform')need(!Object.values(p.rules).includes('jump'))
   }
   else p.height=p.width*4/7
@@ -195,15 +279,16 @@ function playable(p,from){
 
 // Záloha uchová celou knihovnu. Do veřejné hry přenes jen použité obrázky.
 function publication(p){
-  const used=new Map(),art=[],names={}
+  const used=new Map(),drawings=[],names={}
   function include(t){
+    if(t[1]===':')return t.slice(0,2)+include(art.look(t))
     if(t[0]!=='U'){
       if(p.names[t])names[t]=p.names[t]
       return t
     }
     if(!used.has(t)){
-      used.set(t,'U'+art.length)
-      art.push(p.art[Number(t.slice(1))])
+      used.set(t,'U'+drawings.length)
+      drawings.push(p.art[Number(t.slice(1))])
     }
     return used.get(t)
   }
@@ -214,5 +299,7 @@ function publication(p){
     return config.control==='off'?shot(enemy):{...config,image:include(config.image)}
   }
   const playerShot=visible(p.playerShot,false),enemyShot=visible(p.enemyShot,true)
-  return {...p,hero,maps,art,names,playerShot,enemyShot}
+  const foes={}
+  for(const m of p.maps)for(const t of m)if(p.foes[t])foes[include(t)]=p.foes[t]
+  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,recent:[],stars:[]}
 }

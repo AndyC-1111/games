@@ -46,11 +46,11 @@ function preview(parent,t,g){
   }
   parent.prepend(el)
 }
-function gallery(parent,group,g,current,choose){
+function gallery(parent,group,g,current,choose,subset){
   const grid=node(parent,'div','',group==='world'?'gallery scenes':'gallery')
-  const entries=group==='world'?art.worlds.map((_,i)=>i):group==='U'?[]:
-    art.catalog[group].map((_,i)=>art.code(group,i))
-  g.art.forEach((a,i)=>{if(group==='U'||a.role===group)entries.push('U'+i)})
+  const entries=subset|| (group==='world'?art.worlds.map((_,i)=>i):group==='U'?[]:
+    art.catalog[group].map((_,i)=>art.code(group,i)))
+  if(!subset)g.art.forEach((a,i)=>{if(group==='U'||a.role===group)entries.push('U'+i)})
   if(!entries.length)node(grid,'p','Zatím tu nic není. Zkus „Nakreslit“.')
   for(const t of entries){
     const text=group==='world'?art.worlds[t]:art.label(t,g)
@@ -78,20 +78,22 @@ function swatches(parent,selected,change){
 const scrollChoices=[[false,'Podle mě'],[true,'Automaticky']]
 function wizard(first=false){
   const draft=fresh(),el=$('wizard')
-  let step=0,style='blank',hazard='.',task='explore',win='next'
+  let step=0,style='blank',hazard='.',enemy='.',task='finish',win='next',values=defaults(draft)
+  let heroChosen=false,worldChosen=false
   const finish=()=>{
-    draft.name=draft.name.trim()||'Moje hra'
-    draft.maps=[levelMap(draft,style,hazard)]
-    if(task==='collect')draft.rules.complete=win
-    if(task==='score'){draft.threshold=2;draft.rules.score=win}
-    if(task==='survive'){draft.timer=30;draft.rules.time=win}
-    draft.rules.F=task==='explore'||task==='unlock'?win:'none'
-    draft.all=task==='unlock'
-    if(draft.rules.F==='none')draft.maps[0]=draft.maps[0].map(t=>t==='F1'?'.':t)
+    const result=structuredClone(draft)
+    result.name=draft.name.trim()||'Moje hra'
+    let chosen
+    try{
+      chosen=prepare(result,style,task,values,win,hazard,enemy)
+      project(result)
+    }catch(error){alert(error.message);return}
     el.close()
-    if(first)data.items[0]=draft
-    const firstTool=style==='blank'?'P':hazard==='.'?'C1':hazard
-    openGame(first?0:data.items.push(draft)-1,firstTool,hazard)
+    if(first)data.items[0]=result
+    const firstTool=style==='blank'?'P':chosen!=='.'?chosen:hazard==='.'?'C1':hazard
+    openGame(first?0:data.items.push(result)-1,firstTool,hazard)
+    if(chosen!=='.')slots.E=chosen
+    render()
   }
   function show(){
     popup('wizard','Nová hra · '+(step+1)+' / 4',first?finish:null)
@@ -112,16 +114,21 @@ function wizard(first=false){
         const route=draft.mode==='platform'
         menu(settings,'Mapa',[['blank','Prázdná – všechno postavím'],['path',route&&draft.height<=12?'Ukázka – rovná cesta':'Ukázka – cesta'],
           ['stairs',route?'Ukázka – schody':'Ukázka – slalom']],style,v=>style=v)
-        const options=sizes(draft.mode).map(([w,h])=>{
-          const size=w+' × '+h
-          return [size,size+(w<=21&&h<=12?' · jedna obrazovka':h>w?' · vysoká':h>12?' · velká':' · dlouhá')]
-        })
+        const options=sizeMenu(draft.mode)
         menu(settings,'Velikost',options,draft.width+' × '+draft.height,v=>{
           ;[draft.width,draft.height]=v.split(' × ').map(Number)
-          draft.auto=false;setup()
+          draft.auto=false;values=defaults(draft)
+          if(task==='zones'&&areas(draft)===1)task='finish'
+          setup()
         }).id='mapSize'
+        if(flying(draft)){
+          menu(settings,'Moje střelba',[['off','Bez střelby'],['manual','Tlačítkem nebo X'],['auto','Automaticky']],
+            draft.playerShot.control,v=>draft.playerShot.control=v).id='wizardFire'
+          menu(settings,'Nepřátelé',[['off','Nestřílejí'],['auto','Střílejí']],draft.enemyShot.control,
+            v=>draft.enemyShot.control=v).id='wizardEnemyFire'
+        }
         if(canScroll(draft)){
-          menu(settings,'Posun světa',scrollChoices,draft.auto,v=>draft.auto=v)
+          menu(settings,'Posun světa',scrollChoices,draft.auto,v=>draft.auto=v).id='scrollMode'
           node(settings,'p','Při automatickém letu se vezeš s mapou. Vyhýbej se zdem.')
         }
       }
@@ -131,6 +138,10 @@ function wizard(first=false){
           if(key===draft.mode)return
           draft.mode=key;draft.auto=false
           draft.width=key==='right'?42:14;draft.height=key==='up'?24:8
+          if(!heroChosen)draft.hero=tips[key].A[0]
+          if(!worldChosen)draft.world=tips[key].world[0]
+          if(!flying(draft))draft.playerShot.control=draft.enemyShot.control='off'
+          values=defaults(draft);task='finish'
           for(const el of types.children)el.setAttribute('aria-pressed',el===b)
           setup()
         })
@@ -147,20 +158,59 @@ function wizard(first=false){
     if(step===1){
       node(body,'h3','Kdo bude hlavním hrdinou?')
       field(body,'Jméno hrdiny (pokud chceš)',draft.heroName,v=>draft.heroName=v)
-      gallery(body,'A',draft,draft.hero,t=>draft.hero=t)
+      artworkPicker(body,draft,'A',art.look(draft.hero),t=>{
+        draft.hero=art.assign(t,'A',draft);heroChosen=true
+      })
       node(body,'p','V dílně si můžeš hrdinu i nakreslit.')
     }
     if(step===2){
       node(body,'h3','Kde se hra bude odehrávat?')
-      gallery(body,'world',draft,draft.world,t=>draft.world=t)
+      artworkPicker(body,draft,'world',draft.world,t=>{draft.world=t;worldChosen=true})
     }
     if(step===3){
-      menu(body,'Co bude hlavním úkolem?',[
-        ['explore','Najít cíl'],['collect','Posbírat všechny poklady'],['score','Získat 2 body'],['unlock','Odemknout cíl všemi poklady'],['survive','Vydržet 30 sekund']
-      ],task,v=>task=v)
-      menu(body,'Jaké překážky chceš?',[['.','Zatím žádné'],['E1','Netopýr'],['H1','Oheň'],['H','Bodláky']],hazard,v=>hazard=v)
-      menu(body,'Jak hráč vyhraje po splnění úkolu?', [['next','Dokončí všechny úrovně'],['win','Vyhraje hned']],win,v=>win=v)
-      node(body,'p',style==='blank'?'Prázdná mapa zůstane celá tvoje. Překážku najdeš mezi nástroji.':'Ukázku můžeš celou přestavět.')
+      node(body,'h3',modes[draft.mode]+' · Jak vyhraješ?')
+      const options=tasks(draft),params=node(body,'div')
+      const taskMenu=menu(params,'Úkol',options,task,v=>{task=v;fields()})
+      taskMenu.id='task'
+      const valuesBox=node(params,'div','','pairs')
+      function fields(){
+        valuesBox.replaceChildren()
+        const current=options.find(([id])=>id===task)
+        for(const k of current[2]){
+          const field=goalFields(draft)[k]
+          if(field)countInput(valuesBox,field[0],values[k],k==='zones'?2:1,field[1],v=>values[k]=v).id='target-'+k
+        }
+        if(task!=='free')menu(valuesBox,'Po splnění',[['next','Na další úroveň'],['win','Vyhrát celou hru']],win,v=>win=v)
+        else node(valuesBox,'p','Až budeš chtít, nastav si výhru v Pravidlech.')
+        if(current[2].some(k=>['boss','all','kills'].includes(k))){
+          node(valuesBox,'p',draft.playerShot.control==='off'?'Bez střelby porazíš nepřítele dotykem.':'Tref nepřítele střelou.')
+        }
+      }
+      fields()
+      node(body,'h3','Koho a co na cestě potkáš?')
+      const pair=node(body,'div','','pairs')
+      function pick(r,title,value,set){
+        const b=button(pair,'',()=>{
+          const el=popup('sheet',title)
+          function choose(t){
+            value=t==='.'?t:art.assign(t,r,draft)
+            set(value);el.close();refresh()
+          }
+          button(el,'Zatím nic',()=>choose('.'))
+          artworkPicker(el,draft,r,art.look(value),choose)
+        })
+        b.dataset.pick=r
+        function refresh(){
+          b.replaceChildren()
+          node(b,'b',title)
+          node(b,'div',value==='.'?'＋ Vybrat':art.label(value,draft))
+          if(value!=='.')preview(b,value,draft)
+        }
+        refresh()
+      }
+      pick('E','Nepřítel',enemy,v=>enemy=v)
+      pick('H','Překážka',hazard,v=>hazard=v)
+      node(body,'p',style==='blank'?'Prázdná mapa zůstane tvoje. Vlož start a potřebné dílky.':'Ukázku můžeš přestavět. Pro úkol s nepřáteli ti jednoho vybereme, pokud žádného nezvolíš.')
     }
     const nav=node(el,'nav')
     if(step)button(nav,'← Zpět',()=>{step--;show()})
@@ -173,6 +223,7 @@ function wizard(first=false){
 }
 function use(t,record=true){
   const r=art.role(t,p)
+  recent(p,t);brush=null
   if(r==='A'){
     if(record&&p.hero!==t)remember()
     if(p.hero!==t)p.tint=0
@@ -183,34 +234,46 @@ function use(t,record=true){
 }
 function library(group){
   const el=popup('sheet','Knihovna')
-  const nav=node(el,'nav','','groups')
-  for(const [k,label] of Object.entries({...categories,U:'Moje obrázky'}))
-    button(nav,label,()=>library(k),group===k)
-  const selected=group==='U'?null:group==='A'?p.hero:slots[group]
+  const primary=group==='A'?p.hero:slots[group]
   const current=node(el,'div')
-  function detail(t){
+  function detail(value){
+    const t=art.look(value)
     current.replaceChildren()
     const row=node(current,'nav','','current')
     preview(row,t,p)
     const input=node(row,'input')
     input.value=art.label(t,p);input.maxLength=40;input.setAttribute('aria-label','Název obrázku')
     const custom=t[0]==='U'
-    button(row,'Použít',()=>{
+    const star=button(row,'',()=>{
+      remember()
+      if(p.stars.includes(t))p.stars.splice(p.stars.indexOf(t),1)
+      else p.stars.push(t)
+      stars();save()
+    })
+    function stars(){
+      star.textContent=p.stars.includes(t)?'★ Oblíbené':'☆ Oblíbit'
+      star.setAttribute('aria-pressed',p.stars.includes(t))
+    }
+    stars()
+    if(custom)button(row,'✎ Upravit',()=>painter(art.role(t,p),Number(t.slice(1))))
+    const start=art.role(t,p)==='S'
+    let role=start?'S':group==='S'?art.role(t,p):group
+    const types=Object.entries({A:'Hrdina',E:'Nepřítel',P:'Plošina nebo zeď',H:'Nebezpečí',C:'Poklad',D:'Dekorace',F:'Cíl'})
+    const actions=node(current,'div','','pairs')
+    menu(actions,'Použít jako',start?[['S','Start']]:types,role,v=>role=v).id='useAs'
+    button(actions,'Použít',()=>{
+      remember()
       const name=input.value.trim()
-      const renamed=name&&name!==art.label(t,p)
-      if(renamed){
-        remember()
+      if(name&&name!==art.label(t,p)){
         if(custom)p.art[Number(t.slice(1))].name=name
         else p.names[t]=name
       }
-      use(t,!renamed)
+      use(art.assign(t,role,p),false)
     }).className='gold'
-    if(custom)button(row,'✎ Upravit',()=>painter(art.role(t,p),Number(t.slice(1))))
-    node(current,'p','Funkce – '+(tiles[art.role(t,p)]||'Hrdina')+'. Obrázek můžeš přejmenovat.')
   }
-  if(selected)detail(selected)
-  gallery(el,group,p,selected,detail)
-  button(el,'✎ Nakreslit',()=>painter(group==='U'?'D':group))
+  detail(primary)
+  artworkPicker(el,p,group,art.look(primary),detail)
+  button(el,'✎ Nakreslit',()=>painter(group))
 }
 function painter(role,index=-1,choose=null){
   if(index<0&&p.art.length>=40)return alert('Tahle hra už má 40 obrázků. Uprav některý z nich.')

@@ -50,7 +50,7 @@ def migration(browser, errors):
     page.reload()
     expect(page.locator("#status")).to_have_text("✓ Uloženo")
     assert page.evaluate("localStorage.getItem(key)") == old
-    assert page.evaluate("""p.version===3&&p.mode==='platform'&&p.height===12&&p.rules.E==='life'&&
+    assert page.evaluate("""p.version===4&&p.mode==='platform'&&p.height===12&&p.rules.E==='life'&&
         p.playerShot.control==='off'&&p.enemyShot.control==='off'&&p.rules.stomp==='touch'""")
     page.fill("#name", "Nový název")
     expect(page.locator("#status")).to_have_text("✓ Uloženo")
@@ -64,7 +64,7 @@ def migration(browser, errors):
     page.set_input_files("#file", dict(name="stara.json", mimeType="application/json",
                                      buffer=json.dumps(original).encode()))
     expect(page.locator("#name")).to_have_value("Dříve")
-    assert page.evaluate("data.items.length===2&&p.version===3")
+    assert page.evaluate("data.items.length===2&&p.version===4")
     invalid = page.evaluate("""() => {
       const value=JSON.stringify({...data,items:[p,{...p,version:99}]})
       localStorage.setItem(key,value)
@@ -158,11 +158,12 @@ def export(browser, errors, folder, mode):
     if mode == "platform":
         page.select_option("#mapSize", "42 × 8")
     if mode == "up":
-        page.locator("#wizard select").last.select_option("true")
+        page.select_option("#scrollMode", "true")
     page.get_by_text("Přeskočit", exact=True).tap()
     if mode in ["right", "up"]:
         pan_and_paint(page, mode == "up")
     if mode == "right":
+        page.locator("#overview").scroll_into_view_if_needed()
         page.touchscreen.tap(*point(page, "#overview", .01, .5))
         page.get_by_role("button", name="Nepřítel", exact=True).tap()
         interaction(page)
@@ -187,6 +188,7 @@ def export(browser, errors, folder, mode):
     backup = (folder / "download").read_bytes()
     assert json.loads(backup) == before
     page.set_input_files("#file", dict(name="hra.json", mimeType="application/json", buffer=backup))
+    page.wait_for_function("data.items.length === 2")
     assert page.evaluate("data.items.length") == 2 and page.evaluate("p") == before
     page.close()
     offline = browser.new_page(offline=True, viewport=dict(width=640, height=360), has_touch=True, is_mobile=True)

@@ -14,23 +14,38 @@ Po úspěšném prvním stažení můžete dílnu otevřít i bez internetu. Odk
 ## První let za minutu
 
 1. Klepněte na **Moje hry → Nová hra → Let nahoru**.
-2. Vyberte **Ukázka – cesta**, velikost **14 × 24** a posun **Podle mě**. Klepnutím na **Přeskočit** se rovnou dostanete ke stavění. Tlačítkem **Dále** můžete nejdřív zvolit hrdinu, svět a úkol.
+2. Vyberte **Ukázka – cesta**, velikost **Výlet** (14 × 24) a posun **Podle mě**. Rovnou zde můžete zvolit střelbu tlačítkem, automatickou střelbu nebo let bez střelby. Střelba nepřátel má vlastní přepínač. Klepnutím na **Přeskočit** se rovnou dostanete ke stavění. Tlačítkem **Dále** můžete nejdřív zvolit hrdinu, svět a úkol.
 3. V **Stavění** vyberte **Posun** a táhněte mapu dolů. Uvidíte, co je výš. Stejně funguje klepnutí do přehledu. Světlý rámeček ukazuje právě viditelnou část mapy. Při posouvání nic nevkládáte.
 4. Klepněte na **Stavět**, vyberte **Poklad** a klepněte na volné políčko. Přepnout na stavění můžete i výběrem dílku.
 5. Stiskněte **Vyzkoušet hru**. Leťte nahoru, sbírejte krystaly a doleťte do portálu. Přes **Do dílny → Pohyb → Posun světa** vyzkoušejte i **Automaticky**.
 
-## Pohyb a velikost
+## Jak vybrat hru a úkol
 
-Typ i rozměry vybíráte při zakládání hry. Platí pro všechny její úrovně. Každý režim můžete spojit s libovolným světem, hrdinou a vlastními obrázky. Střelba je zpočátku vypnutá.
+V prvním kroku vyberte způsob pohybu. V plošinovce se běhá a skáče. V obou letech a při pohledu shora fungují čtyři šipky a plošiny tvoří zdi. Další kroky doporučí hrdinu, svět a úkol. Volba **Všechny** zpřístupní i ostatní obrázky. V posledním kroku můžete vybrat nepřítele a překážku. Na prázdnou mapu je dítě umístí samo. Ukázka připraví trasu podle úkolu. Když se požadovaný počet na trasu nevejde, zvolte delší mapu nebo menší počet.
 
-| Typ | Ovládání | Větší mapy v políčkách |
-| --- | --- | --- |
-| Plošinovka | Vlevo, vpravo, skok šipkou nahoru nebo mezerníkem | 42 × 8, 70 × 8, 14 × 24, 14 × 40, 42 × 24 |
-| Let nahoru | Čtyři šipky, kamera stoupá | 14 × 24, 14 × 40 |
-| Let doprava | Čtyři šipky, kamera letí doprava | 42 × 8, 70 × 8 |
-| Dobrodružství shora | Čtyři šipky, plošiny slouží jako zdi | 42 × 8, 70 × 8, 14 × 24, 14 × 40, 42 × 24 |
+- Každý režim nabízí **13 úkolů**. Lze dojít do cíle, sebrat všechny poklady, nasbírat určitý počet předmětů, získat body, porazit všechny nepřátele, porazit vybraný počet, porazit bosse nebo vydržet určitý čas. Další možnosti jsou cíl v limitu, cíl bez ztráty života, všechny poklady a cíl, body v limitu a všichni nepřátelé a cíl.
+- Na větší mapě přibývá průzkum. Počítají se různé části velikosti jedné obrazovky, do kterých vstoupí střed hrdiny. Počty i časy lze měnit. Klíče, energie i jiné poklady se při sbírání počítají dohromady.
+- **Bez cíle** dovolí začít s vlastním nápadem. Výhru lze přidat kdykoliv. V nabídce **Pravidla → Podmínky výhry** označte vše, co má platit současně. Například zkuste pět pokladů, cíl a časový limit. Hráč musí být u cíle, když splní ostatní podmínky. Limit i požadavek bez ztráty života potřebují ještě další úkol. Za ztrátu se počítá i zásah s účinkem ubrání života při vypnutém počítání životů.
+- Zaškrtnuté podmínky mají přednost před akcemi pro výhru a přechod do další úrovně. Ostatní pravidla včetně prohry a zámku cíle zůstávají aktivní. K původním pravidlům se vrátíte zrušením všech zaškrtnutí. **Mise** nabízejí dobrovolné pokusy podle režimu, mapy a střelby. Po změně pravidel zkuste každou úroveň dohrát.
 
-Ve všech režimech můžete zůstat na jedné obrazovce o 14 × 8 nebo 21 × 12 políčkách. Na větších mapách vidíte vždy výřez 14 × 8. Kamera sleduje hrdinu. U dlouhých letů můžete zapnout automatický posun o 1,5 políčka za sekundu. Hrdina se veze s obrazovkou. Pokud ho okraj přitlačí ke zdi, vrátí se na start a při zapnutých životech jeden ztratí. Na konci se kamera zastaví. K cíli doleťte šipkami.
+## Velké mapy a stavění
+
+Velikost je společná pro všechny úrovně. Let nahoru používá svislé trasy, let doprava vodorovné. V plošinovce i dobrodružství shora jsou k dispozici oba směry i široká krajina.
+
+| Velikost | Obrazovky | Vodorovně | Svisle | Krajina |
+| --- | ---: | --- | --- | --- |
+| Malá hra | 1 | 14 × 8 nebo 21 × 12 | stejné | stejné |
+| Krátké dobrodružství | 5 | 70 × 8 | 14 × 40 | — |
+| Velký svět | 15 | 210 × 8 | 14 × 120 | 70 × 24 |
+| Obrovský svět | 30 | 420 × 8 | 14 × 240 | 84 × 40 |
+| Mega svět | 60 | 840 × 8 | 14 × 480 | 140 × 48 |
+
+Zůstávají i rozměry 42 × 8, 14 × 24 a 42 × 24. Pro zvětšení letů z 21 × 12 slouží také 105 × 12 a 21 × 60. Běžný výřez má 14 × 8 polí, u těchto dvou rozměrů 21 × 12. Kamera sleduje hrdinu. Automatický let posouvá svět o 1,5 políčka za sekundu. Přitlačení ke zdi vrátí hrdinu na start a při zapnutých životech jeden ubere. Na konci se kamera zastaví. K cíli doleťte šipkami.
+
+1. Ve **Stavění** přejděte na start nebo konec, klepněte na přehled nebo zapněte **Posun** a táhněte mapu. Při oddálení jsou vidět delší úseky. Pro přesné umístění dílku zase přibližte.
+2. Vyberte dílek, potom **Úseky a velikost**. Zvolte délku řady a směr nebo připravte schody, bránu či cestu. Klepněte na **Připravit otisk** a pak na mapu. Otisk můžete opakovat až do volby **Hotovo**.
+3. Pro vlastní úsek klepněte na **Kopírovat úsek**, pak na dva protilehlé rohy. Dalším klepnutím umístíte levý horní roh kopie. Start a cíl se nekopírují. Otisk vyplní jen volná políčka uvnitř mapy a ukáže počet vložených dílků. Jedno **Zpět** vrátí jeden otisk.
+4. Dole v téže nabídce lze změnit rozměry všech úrovní. U plošinovky a letu nahoru zůstává na místě dolní okraj, jinde horní. Zleva se nic neposouvá. Pokud by zmizel jediný dílek, dílna změnu odmítne. Na velkých mapách uchovává méně kroků zpět.
 
 ## Nepřátelé a jejich pravidla
 
@@ -43,9 +58,13 @@ Ve všech režimech můžete zůstat na jedné obrazovce o 14 × 8 nebo 21 × 12
 
 **Uber mi život** ponechá hráče na místě. **Uber život a vrať mě** ho přesune na start. Jeden trvající kontakt se počítá jednou. Po zásahu s úbytkem životů je hrdina na sekundu průsvitný a chráněný proti dalšímu poškození od nepřátel. Bonus z **Další akce** se započítá ještě ve stejné úrovni.
 
+V **Pravidla → Druhy nepřátel** vyberte obrázek a nastavte pohyb, rychlost, životy, body za porážku, střelbu, její sílu a číslo vlny. Klepněte na **Uložit druh** před výběrem dalšího obrázku. Nastavení platí pro tento druh v celé hře. Body za porážku se přičtou i k případnému bonusu z pravidla. Boss dostane při zapnutí nejméně šest životů a žlutý ukazatel. Aby musel dostat více zásahů, zvolte **Uber život nepříteli**. Přímé odstranění ignoruje počet životů.
+
+Nepřítel může stát, hlídat řadu, kmitat do stran, opakovaně přilétat nebo pronásledovat hráče. Pohybuje se poblíž místa vložení, nejvýše čtyři políčka od něj. Vzdálení nepřátelé čekají. Vlna 2 se objeví po porážce celé vlny 1. Lze použít až devět vln. Při automatickém posunu umístěte pozdější vlny dál po trase, aby se neobjevily za hráčem.
+
 ## Střelba, pokud ji chcete
 
-- Otevřete **Pokročilé**. **Moje střelba** nabízí vypnutí, automatiku nebo **Tlačítkem nebo X**. **Střelba nepřátel** se zapíná zvlášť a je automatická. Nepřátelé střílejí, jen když jsou na obrazovce. Počet životů je společné počáteční nastavení pro všechny nepřátele, každý o ně pak přichází zvlášť.
+- Otevřete **Pokročilé**. **Moje střelba** nabízí vypnutí, automatiku nebo **Tlačítkem nebo X**. **Střelba nepřátel** se zapíná zvlášť a je automatická. Nepřátelé střílejí, jen když jsou na obrazovce. Společný počet životů platí pro druhy bez vlastního nastavení. Vypnutí střelby nepřátel zastaví střelbu všech druhů.
 - U zapnuté střelby klepněte na **Změnit střelu**. Vyberte obrázek nebo **Nakreslit střelu → Uložit a použít**. Obrázek mění vzhled střely. Jeho původní funkce na mapě zůstane stejná.
 - Rozbalte **Nastavení střely**. Vyberte směr, rychlost, četnost a sílu od 1 do 3 životů. Hráč může střílet podle posledního pohybu, nepřítel může mířit na hráče. Střela zmizí při zásahu, nárazu do zdi nebo opuštění obrazovky.
 - V **Pravidlech** se po zapnutí objeví odpovídající událost pro zásah. Síla střely se používá při ubírání životů. Zásah může místo toho otevřít cíl nebo přidat body.
@@ -55,9 +74,9 @@ Ve všech režimech můžete zůstat na jedné obrazovce o 14 × 8 nebo 21 × 12
 
 1. **Mapa.** Vyberte velikost podle typu hry. V plošinovce na prázdné mapě postavte řadu plošin, nad ni umístěte start a dál cíl. Při letu nebo pohledu shora stačí start na volném místě. Pro každou z nejvýše 30 úrovní lze vybrat prázdnou mapu nebo ukázku.
 2. **Stavění.** Klepněte na nástroj a potom do mapy. Plošiny můžete táhnout prstem. Start a cíl se při dalším umístění přestěhují. Guma maže, **Zpět** vrací poslední úpravy včetně přidání úrovně. Na klávesnici použijte tabulátor pro výběr mapy, šipky a Enter.
-3. **Knihovna.** Vyberte skupinu, obrázek, případně přepište jméno a klepněte na **Použít**. Na jedné mapě mohou být vedle sebe různé poklady. Všechny reagují na stejné pravidlo pro poklad. Dekorace jsou průchozí. V části **Svět a hrdina** klepněte na náhled světa nebo postavy. Hrdinovi můžete dát jméno a vlastní barvu.
-4. **Nakreslit.** Na průhledné mřížce 16 × 16 vyzkoušejte tužku, výplň, gumu nebo krok zpět. Zvolte funkci obrázku a stiskněte **Uložit a použít**. Teprve tím se obrázek připojí k projektu. Hrdina se nastaví rovnou, ostatní obrázky položte na mapu. Pro změnu použijte **Knihovna → Moje obrázky → obrázek → Upravit**. Změna se projeví všude v dané hře. Funkce hotové kresby zůstává stejná. Do každé hry se vejde 40 vlastních obrázků.
-5. **Pravidla.** Pod slovem KDYŽ je událost, pod POTOM vyberte následek. Například při sebrání pokladu přidejte život, při vypršení času zvolte výhru. Čas nastavte na 30 sekund. Nula čas vypne. Pro hru bez cíle lze vyhrát také nasbíráním všech pokladů nebo dosažením bodové hranice. Bez startu nelze úroveň spustit.
+3. **Knihovna.** Na výběr je 130 obrázků včetně 66 hrdinů, vozidel a tvorů. Vyberte kategorii a obrázek, v **Použít jako** zvolte funkci a klepněte na **Použít**. Tentýž obrázek může být jednou hrdinou a jindy pokladem. Staré dílky se nezmění. Start má vlastní značky. Hvězdička uloží oblíbené obrázky pro tuto hru. V nabídce **Ukázat** najdete také naposledy použité obrázky. Na jedné mapě mohou být vedle sebe různé poklady. Všechny reagují na stejné pravidlo pro poklad. Dekorace jsou průchozí. V části **Svět a hrdina** klepněte na náhled světa nebo postavy. Hrdinovi můžete dát jméno a vlastní barvu.
+4. **Nakreslit.** Na průhledné mřížce 16 × 16 vyzkoušejte tužku, výplň, gumu nebo krok zpět. Zvolte funkci obrázku a stiskněte **Uložit a použít**. Teprve tím se obrázek připojí k projektu. Hrdina se nastaví rovnou, ostatní obrázky položte na mapu. Pro změnu použijte **Knihovna → Ukázat → Moje obrázky → obrázek → Upravit**. Změna se projeví všude v dané hře. Funkce hotové kresby zůstává stejná. Do každé hry se vejde 40 vlastních obrázků.
+5. **Pravidla.** Pod slovem KDYŽ je událost, pod POTOM vyberte následek. Například při sebrání pokladu přidejte život, při vypršení času zvolte výhru. Počet sekund zvolte podle délky hry. Nula čas vypne. Pro hru bez cíle lze vyhrát také nasbíráním všech pokladů nebo dosažením bodové hranice. Bez startu nelze úroveň spustit.
 6. **Pohyb a Pokročilé.** V plošinovce zkuste jinou gravitaci jen v jedné úrovni. Nepřátelé se mohou pohybovat do prázdného sousedního políčka vlevo a vpravo. Lze vypnout ukazování skóre i počítání životů.
 7. **Vyzkoušet hru** začíná ve vybrané úrovni. Použijte šipky a pro skok šipku nahoru či mezerník. Na tabletu držte směr a druhým prstem skočte. **Do dílny** vrátí původní mapu. Ověřte, že je možné vyhrát. Dílna neřeší mapu za dítě.
 
@@ -65,7 +84,7 @@ Ve všech režimech můžete zůstat na jedné obrazovce o 14 × 8 nebo 21 × 12
 
 ## Uložení a soukromí
 
-Hry patří konkrétnímu prohlížeči a adrese webu. Smazání dat, soukromé okno nebo ztráta zařízení mohou znamenat ztrátu her. Projekty a zálohy verzí 1 a 2 se načtou jako plošinovky bez střelby. Pouhé otevření uložená data nezmění. Nová verze formátu je 3. Při další úpravě se knihovna uloží v nové verzi, kterou původní dílna neumí otevřít. Původní zálohy uschovejte.
+Hry patří konkrétnímu prohlížeči a adrese webu. Smazání dat, soukromé okno nebo ztráta zařízení mohou znamenat ztrátu her. Projekty a zálohy verzí 1 a 2 se načtou jako plošinovky bez střelby. Verze 3 zachová i režim, posun světa a střelbu. Pouhé otevření uložená data nezmění. Nová verze formátu je 4. Při další úpravě se knihovna uloží v nové verzi, kterou původní dílna neumí otevřít. Původní zálohy uschovejte.
 
 - U každé hry zvolte **Moje hry → Stáhnout zálohu**. Soubor JSON uschovejte mimo zařízení. **Načíst zálohu** vytvoří další kopii. Při hlášení „Neuloženo“ zálohujte před zavřením stránky.
 - Úpravy dělejte v jedné kartě. Před zavřením počkejte na „Uloženo“. Při změnách v jiné kartě nejdřív stáhněte zálohy všech rozpracovaných her v kartě s varováním. Potom ji obnovte a načtěte potřebné zálohy jako kopie. Při poškození knihovny dílna chrání původní data před zápisem. Zálohujte čitelné hry a ověřte kopie v jiném prohlížeči.
