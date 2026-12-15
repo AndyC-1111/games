@@ -143,3 +143,35 @@ dialog{overscroll-behavior:contain}
 #confirmRemove{background:#a82948;border-color:#ff8aa5;color:white}
 #portal{display:inline-block}
 body.empty main>:not(dialog){display:none!important}
+
+/* Volba pohybu je nezávislá na obrázcích a příběhu. */
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.types button{margin:0;text-align:left;background:#282c4b;padding:12px}
+.types button[aria-pressed=true]{border-color:#9cf4e4;background:#344772;box-shadow:inset 0 0 0 1px #9cf4e4}
+.types svg{float:left;width:34px;margin:4px 12px 4px 0;fill:none;stroke:#87f5dd;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:650px){
+  .mapSetup{display:flex;flex-wrap:wrap;gap:0 12px}
+  #wizard .mapSetup label{flex:1;min-width:0}
+  #wizard .mapSetup label:first-child{flex:1.55}
+  #wizard .mapSetup p{width:100%;margin:0}
+  #wizard section h3{margin:8px 0}
+}
+@media(max-width:500px){
+  .types svg{float:none;display:block;width:24px;margin:0 0 3px}
+}
+.types small{display:block;color:#ced5f3;font-weight:400}
+#panel .rule{display:block;margin:10px 0}
+#panel .rule label{margin:0}
+#panel .rule button{font-size:14px;width:100%;margin:0}
+#panel .rule select{padding-inline:4px}
+#panel .rule:first-of-type{border:1px solid #65d9c4}
+#panel .shortcut{background:#374675;border-color:#7899df;width:100%;margin:4px 0 8px}
+#panel .shotLook{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.shotLook canvas{margin:0;width:38px;height:38px}
+#panel .mapTools{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+.mapTools button{font-size:14px;padding:4px}
+.mapTools output{grid-column:1/-1;color:#92ebdb;text-align:center;font-size:13px}
+#overview{grid-column:1/-1;margin:0;width:100%;height:64px;border-radius:6px;background:#11152b;cursor:crosshair}
+#overview.tall{height:110px}
+#panel select{max-width:100%}
+#panel button{overflow-wrap:anywhere;max-width:100%}

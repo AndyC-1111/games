@@ -75,12 +75,13 @@ function swatches(parent,selected,change){
   })
   return grid
 }
+const scrollChoices=[[false,'Podle mě'],[true,'Automaticky']]
 function wizard(first=false){
   const draft=fresh(),el=$('wizard')
   let step=0,style='blank',hazard='.',task='explore',win='next'
   const finish=()=>{
     draft.name=draft.name.trim()||'Moje hra'
-    draft.maps=[board(draft.width,style,hazard)]
+    draft.maps=[levelMap(draft,style,hazard)]
     if(task==='collect')draft.rules.complete=win
     if(task==='score'){draft.threshold=2;draft.rules.score=win}
     if(task==='survive'){draft.timer=30;draft.rules.time=win}
@@ -97,9 +98,50 @@ function wizard(first=false){
     const body=node(el,'section')
     if(step===0){
       field(body,'Jak se tvoje hra bude jmenovat?',draft.name,v=>draft.name=v).onfocus=e=>e.target.select()
-      node(body,'h3','Jakou mapou začneš?')
-      menu(body,'Mapa',[['blank','Prázdná – všechno postavím'],['path','Ukázka – rovná cesta'],['stairs','Ukázka – schody']],style,v=>style=v)
-      menu(body,'Velikost',[[14,'14 × 8 polí'],[21,'21 × 12 polí']],draft.width,v=>draft.width=v)
+      node(body,'h3','Jak se chceš pohybovat?')
+      const types=node(body,'div','','types')
+      const examples={
+        platform:['M2 25h8m12-8h8M5 19C8 3 19 1 25 11m-7-1 7 1 1-7','Běhej a skákej.'],
+        up:['M16 21V4m-7 7 7-7 7 7M9 22v5m14-7v4m-7 2v3','Stoupej jako bublina.'],
+        right:['M10 16h18m-7-7 7 7-7 7M5 9h6m-4 14h6m-11-7h3','Leť do strany jako pták.'],
+        top:['M16 3v26M3 16h26M12 7l4-4 4 4M7 12l-4 4 4 4m5 5 4 4 4-4m5-13 4 4-4 4','Prozkoumej bludiště.']
+      }
+      const settings=node(body,'div','','mapSetup')
+      function setup(){
+        settings.replaceChildren()
+        const route=draft.mode==='platform'
+        menu(settings,'Mapa',[['blank','Prázdná – všechno postavím'],['path',route&&draft.height<=12?'Ukázka – rovná cesta':'Ukázka – cesta'],
+          ['stairs',route?'Ukázka – schody':'Ukázka – slalom']],style,v=>style=v)
+        const options=sizes(draft.mode).map(([w,h])=>{
+          const size=w+' × '+h
+          return [size,size+(w<=21&&h<=12?' · jedna obrazovka':h>w?' · vysoká':h>12?' · velká':' · dlouhá')]
+        })
+        menu(settings,'Velikost',options,draft.width+' × '+draft.height,v=>{
+          ;[draft.width,draft.height]=v.split(' × ').map(Number)
+          draft.auto=false;setup()
+        }).id='mapSize'
+        if(canScroll(draft)){
+          menu(settings,'Posun světa',scrollChoices,draft.auto,v=>draft.auto=v)
+          node(settings,'p','Při automatickém letu se vezeš s mapou. Vyhýbej se zdem.')
+        }
+      }
+      for(const [key,title] of Object.entries(modes)){
+        const [icon,hint]=examples[key]
+        const b=button(types,'',()=>{
+          if(key===draft.mode)return
+          draft.mode=key;draft.auto=false
+          draft.width=key==='right'?42:14;draft.height=key==='up'?24:8
+          for(const el of types.children)el.setAttribute('aria-pressed',el===b)
+          setup()
+        })
+        b.dataset.mode=key;b.setAttribute('aria-pressed',key===draft.mode)
+        const ns='http://www.w3.org/2000/svg'
+        const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path')
+        svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true')
+        path.setAttribute('d',icon);svg.append(path);b.append(svg)
+        node(b,'b',title);node(b,'small',hint)
+      }
+      setup()
       node(body,'p','Do názvů nepiš osobní údaje. Obrázky i pravidla můžeš kdykoliv změnit.')
     }
     if(step===1){
@@ -136,7 +178,7 @@ function use(t,record=true){
     if(p.hero!==t)p.tint=0
     p.hero=t;tab=1
   }
-  else {slots[r]=t;tool=t;tab=0}
+  else {slots[r]=t;tool=t;tab=0;pan=false}
   $('sheet').close();render()
 }
 function library(group){
@@ -170,7 +212,7 @@ function library(group){
   gallery(el,group,p,selected,detail)
   button(el,'✎ Nakreslit',()=>painter(group==='U'?'D':group))
 }
-function painter(role,index=-1){
+function painter(role,index=-1,choose=null){
   if(index<0&&p.art.length>=40)return alert('Tahle hra už má 40 obrázků. Uprav některý z nich.')
   const el=popup('painter','Moje kresba',discard)
   el.oncancel=e=>{e.preventDefault();discard()}
@@ -200,7 +242,8 @@ function painter(role,index=-1){
   const name=field(side,'Název obrázku',old?.name||'Můj obrázek',()=>{})
   const options=Object.keys(categories).map(k=>[k,k==='A'?'Hrdina':tiles[k]])
   const select=menu(side,'Co bude obrázek dělat?',options,role,v=>role=v)
-  select.disabled=!!old
+  select.disabled=!!old||!!choose
+  if(choose)select.parentNode.hidden=true
   if(old)node(side,'p','Upravený obrázek se změní všude v této hře.')
   button(el,'Uložit a použít',()=>{
     if(!pixels.some(v=>v!=='0'))return alert('Nejdřív něco nakresli.')
@@ -208,7 +251,9 @@ function painter(role,index=-1){
     const obj={role,name:name.value.trim()||'Můj obrázek',pixels:pixels.join('')}
     if(old)p.art[index]=obj
     else index=p.art.push(obj)-1
-    el.close();use('U'+index,false)
+    el.close()
+    if(choose)choose('U'+index)
+    else use('U'+index,false)
   }).className='gold'
   function rememberPixels(){
     history.push(pixels.slice())

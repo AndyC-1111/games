@@ -48,7 +48,7 @@ dialog nav{justify-content:space-between}
 .playing main{max-width:min(1000px,calc((100dvh - 185px)*1.75))}
 #pad{margin-top:12px;justify-content:start;touch-action:none;user-select:none}
 #pad button{touch-action:none;width:24%;font-size:22px}
-#pad button:last-child{margin-left:auto;width:36%}
+
 @media(max-width:850px){
 #layout{display:block}aside{margin-top:10px}.tiles{grid-template-columns:repeat(4,1fr)}
 button,a,select{padding:8px;font-size:14px}article,aside{padding:8px}
@@ -74,7 +74,7 @@ aside{margin-top:0}
 @media(max-height:500px){
 .playing main{max-width:96%;padding:0}
 .playing article{display:grid;grid-template-columns:1fr 120px;padding:0}
-#hud{grid-column:span 2}#pad button,#pad button:last-child{width:100%}
+#hud{grid-column:span 2}
 .playing canvas{max-height:calc(100dvh - 60px);width:auto;max-width:100%;margin:4px auto}
 }
 :root{color-scheme:dark}
@@ -141,6 +141,25 @@ dialog{padding:10px}
 #pixels{max-width:76dvh;margin:auto}
 #score{font-size:12px}
 }
+/* Herní ovladač se přibalí i do samostatné hry. */
+#pad{display:flex;flex-wrap:nowrap;gap:6px}
+#pad button{flex:1;min-width:0;width:auto;padding:6px 2px;min-height:52px;font-size:19px}
+#pad #up{white-space:nowrap}
+#pad:not(.free) #up{flex:1.55;font-size:16px}
+#pad #fire{flex:1.6;background:#79efd2;color:#132039;font-size:16px}
+#pad button:active{outline:2px solid white}
+@media(max-width:400px){
+  #pad{gap:4px}
+  #pad #fire{font-size:14px;min-width:66px}
+  #pad:not(.free) #up{font-size:14px}
+}
+@media(max-height:500px){
+  .playing article{grid-template-columns:minmax(0,1fr) 120px}
+  #pad{display:grid;grid-template-columns:1fr 1fr;align-content:center;margin:0 4px 0 0}
+  #pad button{min-height:46px}
+  #pad #fire,#pad:not(.free) #up{grid-column:span 2}
+  .playing canvas{min-width:0;object-fit:contain}
+}
 </style>
 <link rel="stylesheet" href="./tablet.css">
 <main>
@@ -154,7 +173,13 @@ dialog{padding:10px}
 <nav id="levels"><select id="level" aria-label="Úroveň"></select><button id="add">＋ Úroveň</button><span id="coords">Klepni do mapy</span></nav>
 <nav id="hud" hidden><button id="back">← Do dílny</button><b id="score"></b><button id="again">↻ Znovu</button></nav>
 <canvas width="896" height="512" tabindex="0" aria-label="Mapa hry"></canvas>
-<nav id="pad" hidden><button>◀</button><button>▶</button><button class="gold">▲ Skok</button></nav>
+<nav id="pad" hidden>
+<button data-key="ArrowLeft" aria-label="Doleva">◀</button>
+<button data-key="ArrowRight" aria-label="Doprava">▶</button>
+<button data-key="ArrowUp" id="up" class="gold">▲ Skok</button>
+<button data-key="ArrowDown" id="down" aria-label="Dolů" hidden>▼</button>
+<button data-key="Fire" id="fire" hidden>Střelba</button>
+</nav>
 </article>
 <div id="sidebar"><div id="guide" hidden></div><aside id="panel"></aside></div>
 </div>
