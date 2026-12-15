@@ -124,7 +124,7 @@ def rules(page):
       const old={version:1,hero:2,name:'Dřívější hra',world:1,reward:1,all:false,
         speed:160,jump:3,gravity:900,lives:3,maps:[board(14,'path').map(t=>t[0])]}
       const converted=project(old)
-      if(converted.hero!=='A2'||converted.version!==3||old.version!==1)throw Error('Převod')
+      if(converted.hero!=='A2'||converted.version!==4||old.version!==1)throw Error('Převod')
       for(const invalid of [{hero:'U1'},{rules:{...converted.rules,C:'alert()'}},
         {art:[{name:'x',role:'P',pixels:'!'.repeat(256)}]},{maps:[['U0']]}]){
         let rejected=false

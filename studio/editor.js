@@ -80,7 +80,14 @@ window.addEventListener('storage',e=>{
 })
 function remember(){
   historyList.push([structuredClone(p),n])
-  if(historyList.length>60)historyList.shift()
+  // Na velkých mapách drž počet snímků podle jejich skutečné velikosti.
+  const budget=600000
+  let cells=0
+  for(let i=historyList.length-1;i>=0;i--){
+    const game=historyList[i][0]
+    cells+=game.width*game.height*game.maps.length
+    if(cells>budget||historyList.length-i>60){historyList.splice(0,i+1);break}
+  }
 }
 function button(parent,label,action,active=false){
   const b=document.createElement('button')
@@ -103,11 +110,7 @@ function shotPicker(key){
   button(el,'✎ Nakreslit střelu',()=>painter('D',-1,t=>{
     p[key].image=t;el.close();render()
   })).className='gold'
-  for(const group of ['U','C','H','D']){
-    if(group==='U'&&!p.art.length)continue
-    node(el,'h3',group==='U'?'Moje obrázky':categories[group])
-    gallery(el,group,p,p[key].image,select)
-  }
+  artworkPicker(el,p,'shot',art.look(p[key].image),t=>{select(t);recent(p,t);save()})
 }
 function shooting(panel,key){
   const enemy=key==='enemyShot',config=p[key]
@@ -170,6 +173,9 @@ function rulesPanel(panel){
     if(enemy)update()
   }
   row('E',enemyEvents.E,enemyChoices.E,true)
+  button(panel,'👾 Druhy nepřátel',()=>foeSheet()).className='shortcut'
+  button(panel,'🏁 Podmínky výhry',goalSheet).className='shortcut'
+  if(Object.keys(p.goals).length)node(panel,'p','Společná výhra má přednost. '+describeGoals(p))
   node(panel,'p','Zkus „Odstraň nepřítele“ a přidej „Přičti body“.')
   button(panel,'✦ Střelba a životy',()=>openTab(5)).className='shortcut'
   for(const [k,event] of Object.entries(enemyEvents)){
@@ -238,7 +244,7 @@ function render(){
     const grid=node(panel,'div','','tiles')
     for(const [r,label] of Object.entries(tiles)){
       const t=slots[r]
-      const b=button(grid,label,()=>{tool=t;pan=false;render()},!pan&&t===tool)
+      const b=button(grid,label,()=>{tool=t;pan=false;brush=null;if(t!=='.')recent(p,t);render()},!pan&&!brush&&t===tool)
       preview(b,t,p)
       if(t!=='.')b.title=art.label(t,p)
     }
@@ -256,10 +262,11 @@ function render(){
     const hero=button(panel,p.heroName||art.label(p.hero,p),()=>library('A'))
     hero.className='portrait';preview(hero,p.hero,p)
     field(panel,'Jméno hrdiny',p.heroName,v=>{remember();p.heroName=v;hero.lastChild.textContent=v||art.label(p.hero,p);save()})
-    if(p.hero[0]==='A'){
+    const heroArt=art.look(p.hero)
+    if(heroArt[0]==='A'){
       swatches(panel,p.tint,i=>set('tint',i))
       button(panel,'Původní barva',()=>set('tint',0))
-    }else button(panel,'✎ Překreslit',()=>painter('A',Number(p.hero.slice(1))))
+    }else if(heroArt[0]==='U')button(panel,'✎ Překreslit',()=>painter(art.role(heroArt,p),Number(heroArt.slice(1)),render))
     button(panel,'✎ Nakreslit hrdinu',()=>painter('A'))
   }else if(tab===2){
     node(panel,'p',modes[p.mode]+' · '+p.width+' × '+p.height)
@@ -283,7 +290,7 @@ function render(){
     }else node(panel,'p','Použij čtyři šipky. Plošiny jsou zdi.')
   }else if(tab===3)rulesPanel(panel)
   else if(tab===4){
-    for(const [title,text] of missions){
+    for(const [title,text] of [...modeMissions(p),...missions]){
       if(p.mode!=='platform'&&['Gravitace','Oprava chyby'].includes(title))continue
       const d=node(panel,'details')
       node(d,'summary',title);node(d,'p',text)
@@ -293,6 +300,8 @@ function render(){
     shooting(panel,'enemyShot')
     numberField(panel,'enemyLives','Životy nepřítele',1,9)
     button(panel,'⚡ Pravidla nepřátel',()=>openTab(3)).className='shortcut'
+    button(panel,'👾 Druhy nepřátel',()=>foeSheet()).className='shortcut'
+    button(panel,'🏁 Podmínky výhry',goalSheet).className='shortcut'
     node(panel,'h3','Další možnosti')
     adjust(panel,'patrol','Pohyb nepřátel',[[0,'Stojí'],[30,'Pomalu'],[60,'Středně'],[90,'Rychle']])
     node(panel,'p','Nech vedle nepřítele prázdné místo, aby se mohl pohybovat.')
@@ -314,6 +323,7 @@ function updateHint(){
   let text=''
   if(pan)text='V Posunu nic nekreslíš. Až budeš na místě, klepni na Stavět.'
   else if(!roles.includes('S'))text=p.mode==='platform'?'Postav plošinu a nad ni dej start.':'Dej na mapu start.'
+  else if(Object.keys(p.goals).length)text=goalWarning(p,p.maps[n])||describeGoals(p)
   else if(roles.includes('E')&&['win','next'].includes(p.rules.clear))text='Odstraň všechny nepřátele.'
   else if(p.rules.F!=='none'&&!roles.includes('F'))text='Přidej cíl nebo si vyber jinou výhru v Pravidlech.'
   else if(!roles.includes('C')&&(p.rules.complete!=='none'||p.rules.score!=='none'))text='Přidej poklady, ať máš co sbírat.'
@@ -325,7 +335,8 @@ function updateHint(){
 // Posun a kreslení jsou samostatné nástroje. Přehled nikdy nemění mapu.
 let offsetX=0,offsetY=0,pan=false,origin=null
 function home(){
-  const view=game.viewport(p)
+  zoom=1;brush=null
+  const view=editView()
   const start=p.maps[n].findIndex(t=>art.role(t,p)==='S')
   offsetX=start<0?0:Math.min(view.dx,Math.max(0,start%p.width-3))
   offsetY=start<0?(p.mode==='up'||p.mode==='platform'?view.dy:0):
@@ -333,15 +344,15 @@ function home(){
   cursor=-1;pan=false
 }
 function scrollMap(col,row){
-  const {dx,dy}=game.viewport(p)
+  const {dx,dy}=editView()
   offsetX=Math.max(0,Math.min(dx,Math.round(col)))
   offsetY=Math.max(0,Math.min(dy,Math.round(row)))
   cursor=-1;draw()
 }
 function mapTools(panel){
-  const {cols,rows,dx,dy}=game.viewport(p)
-  if(!dx&&!dy)return
+  const {cols,rows,dx,dy}=editView()
   const box=node(panel,'div','','mapTools')
+  if(!dx&&!dy){navTools(box);return}
   const mini=node(box,'canvas')
   mini.id='overview';mini.width=420;mini.height=128
   if(dy&&!dx)mini.className='tall'
@@ -356,29 +367,32 @@ function mapTools(panel){
   button(box,'✋ Posun',()=>{pan=true;render()},pan).id='pan'
   button(box,'✎ Stavět',()=>{pan=false;render()},!pan).id='build'
   node(box,'output').id='position'
+  navTools(box)
 }
 function overview(){
   const mini=$('overview')
   if(!mini)return
-  const {cols,rows}=game.viewport(p)
+  const {cols,rows}=editView()
   const c=mini.getContext('2d'),sx=mini.width/p.width,sy=mini.height/p.height
   const colors={P:'#888ab6',C:'#ffe374',S:'#53ffac',F:'#ff95ec',H:'#ff6565',E:'#ff9954',D:'#6395ff'}
   c.clearRect(0,0,mini.width,mini.height)
   p.maps[n].forEach((t,i)=>{
     if(t==='.')return
     c.fillStyle=colors[art.role(t,p)]
-    c.fillRect(i%p.width*sx,Math.floor(i/p.width)*sy,sx,sy)
+    c.fillRect(i%p.width*sx,Math.floor(i/p.width)*sy,Math.max(1,sx),Math.max(1,sy))
   })
   c.fillStyle='#92ebdb33';c.strokeStyle='#92ebdb';c.lineWidth=4
-  c.fillRect(offsetX*sx,offsetY*sy,cols*sx,rows*sy)
-  c.strokeRect(offsetX*sx+2,offsetY*sy+2,cols*sx-4,rows*sy-4)
-  $('position').textContent=pan?'Táhni mapu prstem':'X '+offsetX+'–'+(offsetX+cols-1)+' · Y '+offsetY+'–'+(offsetY+rows-1)
+  const width=Math.min(p.width,cols)*sx,height=Math.min(p.height,rows)*sy
+  c.fillRect(offsetX*sx,offsetY*sy,width,height)
+  c.lineWidth=2
+  c.strokeRect(offsetX*sx+1,offsetY*sy+1,Math.max(1,width-2),Math.max(1,height-2))
+  $('position').textContent=pan?'Táhni mapu prstem':'X '+offsetX+'–'+(Math.min(p.width,offsetX+cols)-1)+' · Y '+offsetY+'–'+(Math.min(p.height,offsetY+rows)-1)
 }
 function draw(){
-  game.draw(p,p.maps[n],true,offsetX*32,offsetY*32)
+  game.draw(p,p.maps[n],true,offsetX*32,offsetY*32,zoom)
   overview()
   if(!tab&&cursor>=0){
-    const c=canvas.getContext('2d'),size=448/game.viewport(p).cols
+    const c=canvas.getContext('2d'),size=448/editView().cols
     c.strokeStyle='white';c.lineWidth=2
     c.strokeRect((cursor%p.width-offsetX)*size+1,(Math.floor(cursor/p.width)-offsetY)*size+1,size-2,size-2)
   }
@@ -403,14 +417,18 @@ function paint(i){
 }
 function touch(e){
   const r=canvas.getBoundingClientRect()
-  const {cols,rows}=game.viewport(p)
+  const {cols,rows}=editView()
   if(pan){
     scrollMap(origin.col+(origin.x-e.clientX)*cols/r.width,origin.row+(origin.y-e.clientY)*rows/r.height)
     return
   }
   const x=offsetX+Math.floor((e.clientX-r.left)*cols/r.width)
   const y=offsetY+Math.floor((e.clientY-r.top)*rows/r.height)
-  if(x<offsetX||x>=offsetX+cols||y<offsetY||y>=offsetY+rows){lastCell=null;return}
+  if(x>=p.width||y>=p.height||x<offsetX||x>=offsetX+cols||y<offsetY||y>=offsetY+rows){lastCell=null;return}
+  if(brush){
+    if(e.type==='pointerdown')placeBrush(x,y)
+    return
+  }
   // Při rychlém tahu nemusí tablet poslat událost pro každé políčko.
   const from=lastCell||{x,y}
   const dx=x-from.x,dy=y-from.y
@@ -437,7 +455,7 @@ canvas.onkeydown=e=>{
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
   if(e.key in delta||['Enter',' '].includes(e.key)){
     e.preventDefault()
-    const {cols,rows}=game.viewport(p)
+    const {cols,rows}=editView()
     if(cursor<0)cursor=offsetY*p.width+offsetX
     if(e.key in delta){
       const [dx,dy]=delta[e.key]
@@ -447,14 +465,16 @@ canvas.onkeydown=e=>{
       cursor=row*p.width+col
       offsetX=Math.max(col-cols+1,Math.min(col,offsetX))
       offsetY=Math.max(row-rows+1,Math.min(row,offsetY))
-    }else if(!pan){recorded=false;if(paint(cursor))save()}
+    }else if(!pan&&brush)placeBrush(cursor%p.width,Math.floor(cursor/p.width))
+    else if(!pan){recorded=false;if(paint(cursor))save()}
     draw()
   }
 }
 $('undo').onclick=()=>{
-  const previous=n
+  const previous=n,w=p.width,h=p.height
+  brush=clipboardMap=null
   ;[p,n]=historyList.pop()
-  if(previous!==n)home()
+  if(previous!==n||w!==p.width||h!==p.height)home()
   data.items[data.current]=p;slots=defaultSlots();tool='P';render()
 }
 $('name').onfocus=()=>{$('name').select()}
@@ -465,7 +485,11 @@ $('level').onchange=e=>{n=+e.target.value;home();render()}
 $('add').onclick=()=>{
   const el=popup('sheet','Další úroveň')
   for(const [style,label] of [['blank','Prázdná'],['path','Rovná cesta'],['stairs',p.mode==='platform'?'Schody':'Slalom']]){
-    button(el,label,()=>{remember();n=p.maps.push(levelMap(p,style).map(t=>p.rules.F==='none'&&t==='F1'?'.':t))-1;el.close();home();render()})
+    button(el,label,()=>{
+      let m
+      try{m=example(p,style)}catch(e){alert(e.message);return}
+      remember();n=p.maps.push(m)-1;el.close();home();render()
+    })
   }
 }
 function checkStart(from){
@@ -495,7 +519,7 @@ function selectGame(i,firstTool='P',hazard='.'){
   p=data.items[i]
   slots=defaultSlots()
   tool=firstTool
-  cursor=-1;n=tab=0;historyList=[]
+  cursor=-1;n=tab=0;historyList=[];clipboardMap=brush=null
   $('coords').textContent='Klepni do mapy'
   if(!p){
     $('name').value=''
@@ -583,7 +607,7 @@ $('file').onchange=async e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
   try{
-    if(file.size>300000)throw Error()
+    if(file.size>2500000)throw Error()
     const item=project(JSON.parse(await file.text()))
     openGame(data.items.push(item)-1)
   }catch{alert('Tuhle zálohu neumím přečíst. Vyber soubor JSON z dílny.')}

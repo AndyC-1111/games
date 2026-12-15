@@ -2,18 +2,19 @@
 function engine(){
   const $=s=>document.querySelector(s), canvas=$('article canvas'), c=canvas.getContext('2d')
   const art=artwork(),{tile}=art.paint(c)
-  // Vlastní dlaždici kreslíme jednou i při použití na celé mapě.
-  const sprites=new WeakMap()
+  // Cache patří konkrétní hře a změně odstínu. Kresby mají vlastní identitu.
+  const custom=new WeakMap(),icons=new Map()
+  let theme=''
   function sprite(t,x,y,g){
-    if(t[0]!=='U')return tile(t,x,y,g)
-    const obj=g.art[Number(t.slice(1))]
-    if(!sprites.has(obj)){
+    const id=art.look(t),own=id[0]==='U'
+    const cache=own?custom:icons,key=own?g.art[Number(id.slice(1))]:t
+    if(!cache.has(key)){
       const bitmap=document.createElement('canvas')
       bitmap.width=bitmap.height=32
       art.paint(bitmap.getContext('2d')).tile(t,0,0,g)
-      sprites.set(obj,bitmap)
+      cache.set(key,bitmap)
     }
-    c.drawImage(sprites.get(obj),Math.round(x),Math.round(y))
+    c.drawImage(cache.get(key),Math.round(x),Math.round(y))
   }
   function icon(el,t,g){
     const ctx=el.getContext('2d')
@@ -22,13 +23,15 @@ function engine(){
   }
   let g,map,roles,level,x,y,vy,ground,points,lives,end,frame,time
   let w,h,gravity,speed,jump,ticks,remaining,open,scored,levelPoints,contact,tracks
-  let platform,view,camX,camY,facing,health,enemies,shots,nextShot,shield,kickX,kickY,kick
+  let platform,view,camX,camY,facing,enemies,shots,nextShot,shield,kickX,kickY,kick
+  let sector,nearby,blocks,waves,wave,kills,bosses,totalBosses,totalEnemies,totalItems,visited,combined
   const keys=new Set()
   const clamp=(n,max)=>Math.max(0,Math.min(n,max))
   const directions={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}
-  function viewport(data){
-    const cols=data.width===21?21:14,rows=cols*4/7
-    return {cols,rows,dx:data.width-cols,dy:data.height-rows}
+  function viewport(data,zoom=1){
+    const base=data.width===21||data.height===12?21:14
+    const cols=Math.round(base/zoom),rows=Math.round(cols*4/7)
+    return {cols,rows,dx:Math.max(0,data.width-cols),dy:Math.max(0,data.height-rows)}
   }
   const background=document.createElement('canvas')
   background.width=896
@@ -36,12 +39,14 @@ function engine(){
   const sky=background.getContext('2d')
   sky.scale(2,2)
   let lastWorld=-1,jumpUntil=0,fireOnce=false
-  function draw(data,board,editing=true,left=0,top=0){
+  function draw(data,board,editing=true,left=0,top=0,zoom=1){
+    const stamp=[data.world,data.tint,data.mode,data.hero].join('/')
+    if(stamp!==theme){icons.clear();theme=stamp}
     if(lastWorld!==data.world){
       art.paint(sky).landscape(data.world)
       lastWorld=data.world
     }
-    const {cols,rows}=viewport(data)
+    const {cols,rows}=viewport(data,zoom)
     c.setTransform(2,0,0,2,0,0)
     c.drawImage(background,0,0,448,256)
     c.save();c.imageSmoothingEnabled=false;c.scale(14/cols,14/cols)
@@ -51,13 +56,9 @@ function engine(){
       for(let col=Math.max(0,Math.floor(left/32)-1);col<Math.min(data.width,Math.ceil(left/32)+cols+1);col++){
         const i=row*data.width+col,t=board[i],a=col*32,b=row*32
         if(editing){c.fillStyle='#ffffff40';c.fillRect(a,b,32,1);c.fillRect(a,b,1,32)}
-        if(t==='.'||(!editing&&roles[i]==='S'))continue
-        const pos=editing?a:enemyX(i,a)
-        sprite(t,pos,b,data)
-        if(!editing&&roles[i]==='E'&&g.enemyLives>1){
-          c.fillStyle='#1b122d';c.fillRect(pos+2,b,28,4)
-          c.fillStyle='#7ef4dc';c.fillRect(pos+3,b+1,26*health[i]/g.enemyLives,2)
-        }
+        if(t==='.'||(!editing&&(roles[i]==='S'||roles[i]==='E')))continue
+        if(editing&&art.role(t,data)==='S')tile(t,a,b,data)
+        else sprite(t,a,b,data)
         if(!editing&&roles[i]==='F'&&(!open||(g.all&&remaining))){
           c.fillStyle='#241739';c.fillRect(a+14,b+14,18,18)
           c.fillStyle='#ffda52';c.fillRect(a+17,b+21,12,8)
@@ -65,7 +66,12 @@ function engine(){
         }
       }
     }
-    if(!editing){
+    if(editing){
+      c.fillStyle='#0c102adc'
+      if(cols>data.width)c.fillRect(data.width*32,0,cols*32,rows*32)
+      if(rows>data.height)c.fillRect(0,data.height*32,cols*32,rows*32)
+    }else{
+      drawEnemies()
       for(const s of shots){
         c.save();c.translate(s.x-9,s.y-9);c.scale(18/32,18/32)
         sprite(s.image,0,0,g);c.restore()
@@ -96,35 +102,119 @@ function engine(){
     if(k==='stomp')return platform&&g.rules.stomp!=='touch'
     return true
   }
+  // Při načtení sečti celou úroveň. Za běhu stačí bloky u kamery.
+  const block=(col,row)=>Math.floor(row/8)*128+Math.floor(col/8)
   function load(){
     map=g.maps[level].slice()
     roles=map.map(t=>art.role(t,g))
-    ticks=levelPoints=shield=0;scored=false
-    remaining=roles.filter(t=>t==='C').length
+    ticks=levelPoints=shield=kills=bosses=0;scored=false
+    remaining=totalItems=roles.filter(t=>t==='C').length
+    visited=new Set()
     open=!Object.keys(g.rules).some(k=>enabled(k)&&(g.rules[k]==='open'||g.bonus[k]==='open'))
     gravity=g.gravities[level]||g.gravity;speed=g.speed;jump=g.jump
-    tracks=[];health=[];enemies=new Set()
+    tracks=[];enemies=new Set();blocks=new Map();waves=Array(10).fill(0)
     roles.forEach((t,i)=>{
       if(t!=='E')return
-      enemies.add(i);health[i]=g.enemyLives
-      if(!g.patrol)return
-      const left=i%w&&roles[i-1]==='.'?32:0
-      const right=i%w<w-1&&roles[i+1]==='.'?32:0
-      if(left+right)tracks[i]={left,span:left+right}
+      const col=i%w,row=Math.floor(i/w),key=block(col,row)
+      if(!blocks.has(key))blocks.set(key,[])
+      blocks.get(key).push(i)
+      enemies.add(i)
+      const config=g.foes[map[i]],wave=config?.wave||1,hp=config?.lives||g.enemyLives
+      waves[wave]++
+      if(config?.boss)bosses++
+      const a=col*32,b=row*32
+      const unit=tracks[i]={a,b,x:a,y:b,config,wave,hp,max:hp,sign:1}
+      if(!config&&g.patrol){
+        unit.left=col&&roles[i-1]==='.'?32:0
+        unit.span=unit.left+(col<w-1&&roles[i+1]==='.'?32:0)
+      }
     })
+    totalEnemies=enemies.size;totalBosses=bosses
     spawn()
+    sector=-1
+    refresh()
   }
-  function enemyX(i,a){
-    const track=tracks[i]
-    if(!track)return a
-    const {left,span}=track
-    return a-left+span-Math.abs((ticks*g.patrol/120+left)%(2*span)-span)
+  function refresh(){
+    const col=Math.floor(camX/256),row=Math.floor(camY/256),key=row*128+col
+    if(key===sector)return
+    sector=key
+    wave=waves.findIndex(count=>count>0)
+    nearby=[]
+    for(let r=Math.max(0,row-1);r<=row+1+Math.ceil(view.rows/8);r++){
+      for(let k=Math.max(0,col-1);k<=col+1+Math.ceil(view.cols/8);k++){
+        const ids=blocks.get(r*128+k)
+        if(ids)for(const i of ids)if(enemies.has(i)&&tracks[i].wave===wave)nearby.push(i)
+      }
+    }
+  }
+  function moveEnemies(){
+    refresh()
+    for(const i of nearby){
+      const u=tracks[i],f=u.config
+      if(!f){
+        if(u.span)u.x=u.a-u.left+u.span-Math.abs((ticks*g.patrol/120+u.left)%(2*u.span)-u.span)
+        continue
+      }
+      if(f.move==='still')continue
+      const distance=f.speed/120
+      let dx=0,dy=0
+      if(f.move==='chase'){
+        dx=x-4-u.x;dy=y-3-u.y
+        const part=distance/Math.max(distance,Math.hypot(dx,dy))
+        dx*=part;dy*=part
+      }else if(f.move==='fly'){
+        if(g.mode==='up')dy=distance
+        else dx=-distance
+      }else if(f.move==='sway'&&g.mode==='right')dy=u.sign*distance
+      else dx=u.sign*distance
+      const range=f.move==='route'?96:f.move==='sway'?48:128
+      const nx=u.x+dx,ny=u.y+dy
+      const blocked=nx<0||ny<0||nx>w*32-32||ny>h*32-32||
+        Math.abs(nx-u.a)>range||Math.abs(ny-u.b)>range||
+        solid(nx+3,ny+3)||solid(nx+28,ny+3)||solid(nx+3,ny+28)||solid(nx+28,ny+28)
+      if(!blocked){u.x=nx;u.y=ny}
+      else if(f.move==='fly'){u.x=u.a;u.y=u.b}
+      else u.sign*=-1
+    }
+  }
+  function drawEnemies(){
+    for(const i of nearby){
+      const u=tracks[i]
+      if(u.x+32<camX||u.y+32<camY||u.x>camX+view.cols*32||u.y>camY+view.rows*32)continue
+      sprite(map[i],u.x,u.y,g)
+      if(u.max>1||u.config?.boss){
+        c.fillStyle='#1b122d';c.fillRect(u.x+2,u.y,28,5)
+        c.fillStyle=u.config?.boss?'#ffbf43':'#7ef4dc';c.fillRect(u.x+3,u.y+1,26*u.hp/u.max,3)
+      }
+    }
+  }
+  function checkGoals(finish){
+    const q=g.goals
+    if(q.zones)visited.add(Math.floor((y+13)/(32*view.rows))*128+Math.floor((x+12)/(32*view.cols)))
+    if(q.finish&&!finish||q.loot&&(!totalItems||remaining)||q.items>totalItems-remaining||
+      q.points>levelPoints||q.all&&(!totalEnemies||enemies.size)||q.kills>kills||
+      q.boss&&(!totalBosses||bosses)||q.stay*120>ticks||q.zones>visited.size)return
+    act(g.goalAction,1,true)
+  }
+  function goalHud(hud){
+    const q=g.goals
+    if(q.items)hud.push('Předměty '+(totalItems-remaining)+'/'+q.items)
+    if(q.loot)hud.push('Poklady '+remaining)
+    if(q.points)hud.push('Body '+levelPoints+'/'+q.points)
+    if(q.kills||q.all)hud.push('Poraz '+kills+'/'+(q.all?totalEnemies:q.kills))
+    if(q.boss)hud.push('Boss '+bosses)
+    if(q.zones)hud.push('Mapa '+visited.size+'/'+q.zones)
+    if(q.stay)hud.push('Vydrž '+Math.max(0,q.stay-Math.floor(ticks/120))+' s')
+    if(q.limit)hud.push('Limit '+Math.max(0,q.limit-Math.floor(ticks/120))+' s')
+    if(q.clean)hud.push('Bez ztráty')
+    if(wave>1)hud.push('Vlna '+wave)
   }
   function solid(a,b){
     return a>=0&&a<w*32&&b>=0&&b<h*32&&roles[Math.floor(b/32)*w+Math.floor(a/32)]==='P'
   }
   // true ukončí aktuální krok. Po změně scény už nelze zpracovat staré kolize.
-  function act(action,damage=1){
+  function act(action,damage=1,met=false){
+    if(combined&&!met&&(action==='next'||action==='win'))return false
     switch(action){
       case 'points':points+=g.reward;levelPoints+=g.reward;break
       case 'life':if(g.useLives)lives++;break
@@ -138,10 +228,11 @@ function engine(){
       case 'reset':spawn();return true
       case 'hurt':
       case 'lose':
+        if(g.goals.clean){end='Ztráta života!';return true}
         shield=ticks+120
         if(g.useLives&&(lives-=damage)<=0){
           lives=g.lives
-          if(g.rules.empty==='end'){lives=0;end='Došly životy!';return true}
+          if(g.rules.empty==='end'||combined&&g.rules.empty!=='reset'){lives=0;end='Došly životy!';return true}
           return act(g.rules.empty)
         }
         if(action==='lose'){spawn();return true}
@@ -161,8 +252,15 @@ function engine(){
     act(g.bonus[event])
     if(action!=='damage'&&action!=='remove')return act(action,event==='struck'?power:1)
     if(!enemies.has(i))return false
-    if(action==='damage'&&(health[i]-=event==='hit'?power:1)>0)return false
-    enemies.delete(i);roles[i]=map[i]='.'
+    const u=tracks[i]
+    if(action==='damage'&&(u.hp-=event==='hit'?power:1)>0)return false
+    kills++
+    if(u.config?.boss)bosses--
+    const reward=u.config?.reward||0
+    points+=reward;levelPoints+=reward
+    waves[u.wave]--
+    sector=-1
+    enemies.delete(i);roles[i]=map[i]='.';refresh()
     if(action==='damage'&&enemyEvent('defeat',i))return true
     return !enemies.size&&enemyEvent('clear',i)
   }
@@ -187,9 +285,10 @@ function engine(){
     }
     fireOnce=false
     if(enemy.control==='auto'&&ticks%(enemy.interval*.12)===0){
-      for(const i of enemies){
-        const a=enemyX(i,i%w*32)+16,b=Math.floor(i/w)*32+16
-        if(visible(a,b))launch(enemy,i,a,b)
+      for(const i of nearby){
+        const u=tracks[i],a=u.x+16,b=u.y+16
+        if(u.config?.fire===false)continue
+        if(visible(a,b))launch(u.config?{...enemy,power:u.config.power}:enemy,i,a,b)
       }
     }
     for(let j=shots.length-1;j>=0;j--){
@@ -203,10 +302,9 @@ function engine(){
         }
         continue
       }
-      // Pro střelu stačí zkontrolovat sousední buňky včetně dosahu hlídky.
-      const col=Math.floor(s.x/32),row=Math.floor(s.y/32)
-      for(let i=row*w+Math.max(0,col-1);i<=row*w+Math.min(w-1,col+1);i++){
-        if(enemies.has(i)&&Math.abs(s.x-enemyX(i,i%w*32)-16)<16){
+      for(const i of nearby){
+        const u=tracks[i]
+        if(Math.abs(s.x-u.x-16)<16&&Math.abs(s.y-u.y-16)<16){
           shots.splice(j,1)
           if(enemyEvent('hit',i,s.power))return true
           break
@@ -260,22 +358,29 @@ function engine(){
     const feet=y+26
     ticks++
     if(g.timer&&ticks===g.timer*120&&act(g.rules.time))return
-    if(move()||projectiles())return
+    if(g.goals.limit&&ticks>g.goals.limit*120){end='Čas vypršel!';return}
+    if(move())return
+    moveEnemies()
+    if(projectiles())return
     const touching=new Set()
     let finish=false
-    for(let i=0;i<roles.length;i++){
-      const t=roles[i]
-      if(t!=='C'&&t!=='E'&&t!=='H'&&t!=='F')continue
-      const a=enemyX(i,i%w*32),b=Math.floor(i/w)*32
-      if(x+24<=a+4||x>=a+28||y+26<=b+(map[i]==='H'?12:4)||y>=b+32)continue
+    for(const i of nearby){
+      const u=tracks[i]
+      if(x+24<=u.x+4||x>=u.x+28||y+26<=u.y+4||y>=u.y+32)continue
+      touching.add(i)
+      if(contact.has(i))continue
+      const stomp=enabled('stomp')&&vy>0&&feet<=u.y+4.01
+      if(enemyEvent(stomp?'stomp':'E',i))return
+    }
+    // Nehybné předměty jen v políčkách, která protínají hráče.
+    const bottom=Math.min(h-1,Math.floor((y+26)/32)),right=Math.min(w-1,Math.floor((x+24)/32))
+    for(let r=Math.max(0,Math.floor(y/32));r<=bottom;r++)for(let col=Math.floor(x/32);col<=right;col++){
+      const i=r*w+col,t=roles[i],a=col*32,b=r*32
+      if(t!=='C'&&t!=='H'&&t!=='F')continue
+      if(x+24<=a+4||x>=a+28||y+26<=b+(art.look(map[i])==='H'?12:4)||y>=b+32)continue
       if(t==='F'){finish=true;continue}
       touching.add(i)
       if(contact.has(i))continue
-      if(t==='E'){
-        const stomp=enabled('stomp')&&vy>0&&feet<=b+4.01
-        if(enemyEvent(stomp?'stomp':'E',i))return
-        continue
-      }
       if(t==='C'){map[i]=roles[i]='.';remaining--}
       const action=g.rules[t]
       const moved=act(action)
@@ -288,7 +393,9 @@ function engine(){
       scored=true
       if(act(g.rules.score))return
     }
-    if(finish&&open&&(!g.all||!remaining))act(g.rules.F)
+    const reached=finish&&open&&(!g.all||!remaining)
+    if(combined)checkGoals(reached)
+    else if(reached)act(g.rules.F)
   }
   function loop(now){
     time=Math.max(time,now-100)
@@ -296,7 +403,8 @@ function engine(){
     draw(g,map,false,camX,camY)
     const hud=[end||'Úroveň '+(level+1)]
     if(g.useLives)hud.push('♥ '+lives)
-    if(g.showScore)hud.push('Body '+points)
+    if(combined)goalHud(hud)
+    if(g.showScore&&!g.goals.points)hud.push('Body '+points)
     if(g.rules.score!=='none'&&!scored)hud.push(levelPoints+'/'+g.threshold)
     if(g.all||g.rules.complete!=='none')hud.push('Zbývá '+remaining)
     if(g.timer)hud.push(Math.max(0,g.timer-Math.floor(ticks/120))+' s')
@@ -314,6 +422,7 @@ function engine(){
   function start(data,n=0){
     stop()
     g=data;w=g.width;h=g.height;view=viewport(g);platform=g.mode==='platform'
+    combined=Object.keys(g.goals).length>0
     level=n;lives=g.lives;points=0;end='';load()
     $('#again').onclick=()=>start(data,n)
     controls()
