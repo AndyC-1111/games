@@ -118,3 +118,7 @@ Na kartě **Zvuk a odměny** nastavte hudbu celé hry a případně jinou hudbu 
 Dvanáct nových pokladů je v knihovně. Každý poklad může dát body, mince i životy. Nejvyšší počet životů lze nastavit až na 99. Hra může mít obchod s až 12 nabídkami, vlastním názvem a cenou, kostýmem, barvou, životem, zrychlením, skokem nebo pětisekundovým štítem. Nákupy jsou pouze za virtuální mince. Kostýmy, mince a zakoupená vylepšení zůstávají během jednoho hraní i v dalších úrovních; restart začíná znovu. Předchozí projekty se převádějí bez změny uložených původních dat, s vypnutou hudbou, efekty i obchodem. Doporučená záloha je stále JSON; HTML obsahuje jen zvolené skladby a vlastní herní data.
 
 Před vydáním spusťte `node tests/economy.js`, `python tests/economy_browser.py` a všechny stávající testy. Nové zdroje hudby jsou součástí ověřené offline cache. Vydání nezmění portál ani již exportované hry.
+
+## Herní dílna 2.0.1 – větší hrdina
+
+Hlavní hrdina i zakoupené kostýmy se při hraní kreslí ve velikosti 48 × 48 namísto 32 × 32 (o polovinu větší). Zvětšený je také náhled v obchůdku. Rozměry kolizí a fyzika zůstávají stejné, takže zůstávají průchodné i stávající mapy. Ve stísněných místech se může větší kresba vizuálně překrývat s okolím. Nastavení projektů se nemění. Zvětšení platí i pro nově vyexportované HTML hry.
