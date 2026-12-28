@@ -456,6 +456,10 @@ function engine(){
     const next=Math.min(g.maxLives??99,lives+count)
     if(next>lives){lives=next;sound.fx('life')}
   }
+  function leaveShop(){
+    if(!paused)return
+    paused=false;keys.clear();time=performance.now()
+  }
   function showShop(){
     if(!g||end||!g.shop?.enabled)return
     paused=true;keys.clear();fireOnce=false;jumpUntil=0;sound.fx('open')
@@ -503,11 +507,11 @@ function engine(){
           renderShop()
         }
       })
-      add(shopDialog,'button','Pokračovat ve hře').onclick=()=>shopDialog.close()
+      add(shopDialog,'button','Pokračovat ve hře').onclick=()=>{leaveShop();shopDialog.close()}
     }
     renderShop();if(!shopDialog.open)shopDialog.showModal()
   }
-  shopDialog.addEventListener('close',()=>{paused=false;keys.clear();time=performance.now()})
+  shopDialog.addEventListener('close',()=>{if(!shopDialog.open)leaveShop()})
   function controls(){
     const pad=$('#pad')
     const manual=g.playerShot.control==='manual'
