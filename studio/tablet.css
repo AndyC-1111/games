@@ -67,7 +67,8 @@ dialog{overscroll-behavior:contain}
   #edit nav{margin:0;gap:4px;flex-wrap:nowrap}
   #edit>nav:first-child{min-width:0}
   #tabs,#layout{grid-column:1/-1}
-  #tabs button{flex:auto;white-space:nowrap}
+  #tabs{min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+  #tabs button{flex:auto;white-space:nowrap;flex-shrink:0}
   #edit button,header button:not([data-full]),#levels>*:not(span),#panel button{
     padding:5px 7px;font-size:14px
   }

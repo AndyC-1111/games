@@ -10,7 +10,7 @@ url = "http://localhost/games/studio/"
 
 
 def local(route):
-    path = (root / "studio" / (route.request.url[len(url):] or "index.html")).resolve()
+    path = (root / "studio" / (route.request.url.split("?")[0][len(url):] or "index.html")).resolve()
     if not route.request.url.startswith(url) or not path.is_relative_to(root / "studio"):
         route.abort()
         return
@@ -50,7 +50,7 @@ def migration(browser, errors):
     page.reload()
     expect(page.locator("#status")).to_have_text("✓ Uloženo")
     assert page.evaluate("localStorage.getItem(key)") == old
-    assert page.evaluate("""p.version===4&&p.mode==='platform'&&p.height===12&&p.rules.E==='life'&&
+    assert page.evaluate("""p.version===5&&p.mode==='platform'&&p.height===12&&p.rules.E==='life'&&
         p.playerShot.control==='off'&&p.enemyShot.control==='off'&&p.rules.stomp==='touch'""")
     page.fill("#name", "Nový název")
     expect(page.locator("#status")).to_have_text("✓ Uloženo")
@@ -64,7 +64,7 @@ def migration(browser, errors):
     page.set_input_files("#file", dict(name="stara.json", mimeType="application/json",
                                      buffer=json.dumps(original).encode()))
     expect(page.locator("#name")).to_have_value("Dříve")
-    assert page.evaluate("data.items.length===2&&p.version===4")
+    assert page.evaluate("data.items.length===2&&p.version===5")
     invalid = page.evaluate("""() => {
       const value=JSON.stringify({...data,items:[p,{...p,version:99}]})
       localStorage.setItem(key,value)

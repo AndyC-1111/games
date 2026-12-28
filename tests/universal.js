@@ -99,7 +99,7 @@
   previous.playerShot={...previous.playerShot,image:'U0',control:'manual'}
   previous.maps=[levelMap(previous,'path')]
   const upgraded=project(previous)
-  assert(upgraded.version===4&&upgraded.mode==='up'&&upgraded.auto&&upgraded.playerShot.image==='U0'&&
+  assert(upgraded.version===5&&upgraded.mode==='up'&&upgraded.auto&&upgraded.playerShot.image==='U0'&&
     upgraded.playerShot.control==='manual'&&upgraded.maps[0].join()===previous.maps[0].join(),'Přechod z verze 3')
   const raw=base('up',14,24)
   raw.art=['A','D','P'].map((role,j)=>({role,name:'Obrázek '+j,pixels:'1'.repeat(256)}))

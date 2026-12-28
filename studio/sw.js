@@ -23,7 +23,7 @@ self.addEventListener('activate',event=>{
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return
   const url=new URL(event.request.url)
-  if(event.request.mode==='navigate')url.search=''
+  if(event.request.mode==='navigate'||url.search==='?v='+release.version)url.search=''
   const key=url.href===scope?scope+'index.html':url.href
   if(!files.has(key))return
   event.respondWith(caches.open(cacheName).then(async cache=>{

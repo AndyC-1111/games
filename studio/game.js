@@ -24,6 +24,9 @@ function engine(){
   let g,map,roles,level,x,y,vy,ground,points,lives,end,frame,time
   let w,h,gravity,speed,jump,ticks,remaining,open,scored,levelPoints,contact,tracks
   let platform,view,camX,camY,facing,enemies,shots,nextShot,shield,kickX,kickY,kick
+  let coins,owned,hero,tint,paused,speedBonus,jumpBonus
+  const sound=gameSound(),shopDialog=document.createElement('dialog')
+  shopDialog.className='shop-dialog';shopDialog.id='playShop';document.body.append(shopDialog)
   let sector,nearby,blocks,waves,wave,kills,bosses,totalBosses,totalEnemies,totalItems,visited,combined
   const keys=new Set()
   const clamp=(n,max)=>Math.max(0,Math.min(n,max))
@@ -77,7 +80,8 @@ function engine(){
         sprite(s.image,0,0,g);c.restore()
       }
       if(shield>ticks)c.globalAlpha=.6
-      sprite(g.hero,x-4,y-6,g)
+      if(hero===g.hero&&tint===g.tint)sprite(hero,x-4,y-6,g)
+      else tile(hero,x-4,y-6,{...g,hero,tint})
     }
     c.restore()
   }
@@ -111,7 +115,7 @@ function engine(){
     remaining=totalItems=roles.filter(t=>t==='C').length
     visited=new Set()
     open=!Object.keys(g.rules).some(k=>enabled(k)&&(g.rules[k]==='open'||g.bonus[k]==='open'))
-    gravity=g.gravities[level]||g.gravity;speed=g.speed;jump=g.jump
+    gravity=g.gravities[level]||g.gravity;speed=Math.min(360,g.speed+speedBonus);jump=Math.min(7,g.jump+jumpBonus)
     tracks=[];enemies=new Set();blocks=new Map();waves=Array(10).fill(0)
     roles.forEach((t,i)=>{
       if(t!=='E')return
@@ -217,10 +221,10 @@ function engine(){
     if(combined&&!met&&(action==='next'||action==='win'))return false
     switch(action){
       case 'points':points+=g.reward;levelPoints+=g.reward;break
-      case 'life':if(g.useLives)lives++;break
+      case 'life':gainLife(1);break
       case 'speed':speed=Math.min(360,speed+50);break
       case 'jump':jump=Math.min(7,jump+1);break
-      case 'open':open=true;break
+      case 'open':if(!open)sound.fx('open');open=true;break
       case 'bounce':
         if(platform){vy=-Math.sqrt(2*gravity*64);ground=false}
         else {kick=22;kickX=-facing[0];kickY=-facing[1]}
@@ -228,6 +232,7 @@ function engine(){
       case 'reset':spawn();return true
       case 'hurt':
       case 'lose':
+        sound.fx('hurt')
         if(g.goals.clean){end='Ztráta života!';return true}
         shield=ticks+120
         if(g.useLives&&(lives-=damage)<=0){
@@ -238,7 +243,7 @@ function engine(){
         if(action==='lose'){spawn();return true}
         break
       case 'next':
-        if(level+1<g.maps.length){level++;load();return true}
+        if(level+1<g.maps.length){level++;load();sound.level(level);sound.fx('level');return true}
         end='Výhra! 🏆';return true
       case 'win':end='Výhra! 🏆';return true
       case 'end':end='Konec hry';return true
@@ -253,7 +258,7 @@ function engine(){
     if(action!=='damage'&&action!=='remove')return act(action,event==='struck'?power:1)
     if(!enemies.has(i))return false
     const u=tracks[i]
-    if(action==='damage'&&(u.hp-=event==='hit'?power:1)>0)return false
+    if(action==='damage'){sound.fx('hit');if((u.hp-=event==='hit'?power:1)>0)return false}
     kills++
     if(u.config?.boss)bosses--
     const reward=u.config?.reward||0
@@ -280,7 +285,7 @@ function engine(){
   function projectiles(){
     const player=g.playerShot,enemy=g.enemyShot
     if(ticks>=nextShot&&(player.control==='auto'||(player.control==='manual'&&(keys.has('Fire')||fireOnce)))){
-      launch(player,-1,x+12,y+13)
+      launch(player,-1,x+12,y+13);sound.fx('shoot')
       nextShot=ticks+player.interval*.12
     }
     fireOnce=false
@@ -331,7 +336,7 @@ function engine(){
     if(platform){
       if(ground&&(keys.has('ArrowUp')||performance.now()<jumpUntil)){
         vy=-Math.sqrt(2*gravity*(jump*32+0.5))-gravity/240
-        jumpUntil=0
+        jumpUntil=0;sound.fx('jump')
       }
       vy+=gravity/120
     }else vy=ay*speed-sy*120
@@ -381,8 +386,17 @@ function engine(){
       if(t==='F'){finish=true;continue}
       touching.add(i)
       if(contact.has(i))continue
-      if(t==='C'){map[i]=roles[i]='.';remaining--}
-      const action=g.rules[t]
+      let action=g.rules[t]
+      if(t==='C'){
+        const reward=g.treasures?.[map[i]]
+        map[i]=roles[i]='.';remaining--;sound.fx('collect')
+        if(!reward&&g.shop?.enabled)coins++
+        if(reward){
+          points+=reward.points;levelPoints+=reward.points;coins+=reward.coins
+          gainLife(reward.lives)
+          if(action==='points'||action==='life')action='none'
+        }
+      }
       const moved=act(action)
       if(moved&&action!=='reset')return
       if(t==='C'&&!remaining&&act(g.rules.complete))return
@@ -399,10 +413,12 @@ function engine(){
   }
   function loop(now){
     time=Math.max(time,now-100)
+    if(paused)time=now
     while(time<now&&!end){step();time+=1000/120}
     draw(g,map,false,camX,camY)
     const hud=[end||'Úroveň '+(level+1)]
-    if(g.useLives)hud.push('♥ '+lives)
+    if(g.useLives)hud.push('♥ '+lives+'/'+(g.maxLives??99))
+    if(g.shop?.enabled||coins)hud.push('🪙 '+coins)
     if(combined)goalHud(hud)
     if(g.showScore&&!g.goals.points)hud.push('Body '+points)
     if(g.rules.score!=='none'&&!scored)hud.push(levelPoints+'/'+g.threshold)
@@ -412,22 +428,86 @@ function engine(){
     const score=$('#score')
     if(score.textContent!==text)score.textContent=text
     if(end){
+      sound.finish();sound.fx(end.startsWith('Výhra')?'win':'lose')
+      if($('#shop'))$('#shop').disabled=true
       c.fillStyle='#151435ed';c.fillRect(80,94,288,66)
       c.fillStyle='white';c.font='bold 23px system-ui';c.textAlign='center';c.fillText(end,224,135)
     }else frame=requestAnimationFrame(loop)
   }
   function stop(){
     cancelAnimationFrame(frame);keys.clear();fireOnce=false;jumpUntil=0;g=null
+    paused=false;if(shopDialog.open)shopDialog.close();sound.stop()
   }
   function start(data,n=0){
     stop()
     g=data;w=g.width;h=g.height;view=viewport(g);platform=g.mode==='platform'
     combined=Object.keys(g.goals).length>0
-    level=n;lives=g.lives;points=0;end='';load()
+    level=n;lives=Math.min(g.lives,g.maxLives??99);points=coins=speedBonus=jumpBonus=0;owned=new Set();hero=g.hero;tint=g.tint;paused=false;end='';load()
+    sound.start(g.audio,level)
+    const shop=$('#shop'),toggle=$('#sound-toggle')
+    if(shop){shop.hidden=!g.shop?.enabled;shop.disabled=false;shop.onclick=showShop}
+    if(toggle){toggle.hidden=!g.audio||((g.audio.track==='off'&&!g.audio.levels.some(t=>t&&t!=='off'))||!g.audio.musicVolume)&&!g.audio.effectsVolume;toggle.textContent='🔊 Zvuk';toggle.onclick=()=>toggle.textContent=sound.toggle()?'🔊 Zvuk':'🔇 Zvuk'}
     $('#again').onclick=()=>start(data,n)
     controls()
     time=performance.now();loop(time)
   }
+  function gainLife(count){
+    if(!g.useLives||!count)return
+    const next=Math.min(g.maxLives??99,lives+count)
+    if(next>lives){lives=next;sound.fx('life')}
+  }
+  function showShop(){
+    if(!g||end||!g.shop?.enabled)return
+    paused=true;keys.clear();fireOnce=false;jumpUntil=0;sound.fx('open')
+    const add=(parent,tag,text='')=>{
+      const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+    }
+    function renderShop(){
+      shopDialog.replaceChildren()
+      add(shopDialog,'h2','🛍 Obchůdek')
+      add(shopDialog,'p','🪙 '+coins+' · Pouze mince nasbírané ve hře')
+      const original=add(shopDialog,'button','Původní vzhled')
+      original.onclick=()=>{hero=g.hero;tint=g.tint;renderShop()}
+      g.shop.items.forEach((item,i)=>{
+        if(item.kind==='life'&&!g.useLives||item.kind==='jump'&&!platform)return
+        const box=add(shopDialog,'div');box.className='shop-offer'
+        const effects={life:'♥ Život navíc',skin:'Vzhled: '+(item.kind==='skin'?art.label(item.image,g):''),tint:'Nová barva',speed:'Rychlost +50',jump:'Skok +1',shield:'Štít na 5 sekund'}
+        const name=item.name?item.name+' · '+effects[item.kind]:effects[item.kind]
+        if(['skin','tint'].includes(item.kind)){
+          const pic=add(box,'canvas');pic.width=pic.height=48
+          icon(pic,item.kind==='skin'?item.image:hero,{...g,tint:item.kind==='tint'?item.tint:0})
+        }
+        add(box,'span',name)
+        const has=owned.has(i),cosmetic=['skin','tint'].includes(item.kind)
+        const full=item.kind==='life'&&lives>=(g.maxLives??99)
+        const maxed=item.kind==='speed'&&speed>=360||item.kind==='jump'&&jump>=7||item.kind==='shield'&&shield>ticks+120
+        const fixed=has&&!cosmetic
+        const noTint=item.kind==='tint'&&art.look(hero)[0]!=='A'
+        const b=add(box,'button',noTint?'Barva jen pro hrdiny z knihovny':fixed?'Zakoupeno':has?'Nasadit':full?'Plný počet životů':maxed?'Už máš vylepšení':'Koupit · '+item.price+' 🪙')
+        b.disabled=noTint||full||maxed||fixed||(!has&&coins<item.price)
+        b.onclick=()=>{
+          if(b.disabled)return
+          if(!has){
+            if(coins<item.price||item.kind==='life'&&lives>=(g.maxLives??99))return
+            coins-=item.price
+            if(!['life','shield'].includes(item.kind))owned.add(i)
+            sound.fx('buy')
+          }
+          if(item.kind==='life')gainLife(1)
+          else if(item.kind==='skin'){hero=item.image;tint=0}
+          else if(item.kind==='tint')tint=item.tint
+          else if(item.kind==='speed'){speedBonus+=50;speed=Math.min(360,speed+50)}
+          else if(item.kind==='jump'){jumpBonus++;jump=Math.min(7,jump+1)}
+          else if(item.kind==='shield')shield=ticks+600
+          if(cosmetic)sound.fx('equip')
+          renderShop()
+        }
+      })
+      add(shopDialog,'button','Pokračovat ve hře').onclick=()=>shopDialog.close()
+    }
+    renderShop();if(!shopDialog.open)shopDialog.showModal()
+  }
+  shopDialog.addEventListener('close',()=>{paused=false;keys.clear();time=performance.now()})
   function controls(){
     const pad=$('#pad')
     const manual=g.playerShot.control==='manual'
@@ -438,7 +518,7 @@ function engine(){
     $('#up').setAttribute('aria-label',platform?'Skok':'Nahoru')
   }
   for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{
-    if(!g)return
+    if(!g||paused)return
     const key=e.code==='Space'?'ArrowUp':e.code==='KeyX'?'Fire':e.key
     if(!key.startsWith('Arrow')&&key!=='Fire')return
     e.preventDefault()
@@ -452,6 +532,7 @@ function engine(){
   document.querySelectorAll('#pad button').forEach(btn=>{
     const key=btn.dataset.key
     btn.onpointerdown=e=>{
+      if(paused)return
       btn.setPointerCapture(e.pointerId);keys.add(key)
       if(key==='ArrowUp')jumpUntil=performance.now()+140
       if(key==='Fire')fireOnce=true
