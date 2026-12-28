@@ -61,13 +61,14 @@ function write(){
 }
 function save(){
   $('undo').disabled=!historyList.length
+  // I při čekání na zámek musí nová změna přepnout stav z Uloženo na Ukládám.
+  if(!warning&&JSON.stringify(data)!==baseline){
+    $('status').textContent='Ukládám…'
+    window.addEventListener('beforeunload',confirmLeave)
+  }
   if(pending)return
   // V podporovaných prohlížečích zamkni čtení i zápis pro současné změny ve dvou kartách.
   if(!warning&&navigator.locks){
-    if(JSON.stringify(data)!==baseline){
-      $('status').textContent='Ukládám…'
-      window.addEventListener('beforeunload',confirmLeave)
-    }
     pending=true
     navigator.locks.request(key,write).catch(()=>{
       pending=false
@@ -188,7 +189,7 @@ function rulesPanel(panel){
   for(const [k,event] of Object.entries(events)){
     if(k==='E')continue
     row(k,event,choices[k])
-    if(k==='C')adjust(panel,'reward','Kolik bodů?',[[1,'1 bod'],[5,'5 bodů'],[10,'10 bodů']])
+    if(k==='C'){adjust(panel,'reward','Kolik bodů?',[[1,'1 bod'],[5,'5 bodů'],[10,'10 bodů']]);button(panel,'🎁 Odměny za jednotlivé poklady',treasureSheet).className='shortcut'}
     if(k==='F')adjust(panel,'all','Potřebuji všechny poklady?',[[false,'Ne'],[true,'Ano']])
     if(k==='score')numberField(panel,'threshold','Bodů v úrovni',1,999)
     if(k==='time')numberField(panel,'timer','Sekund (0 vypne čas)',0,300)
@@ -208,6 +209,108 @@ function numberField(panel,k,title,min,max){
     remember();p[k]=input.valueAsNumber;save()
   }
 }
+function economyNumber(parent,title,value,min,max,change){
+  const input=node(node(parent,'label',title),'input')
+  Object.assign(input,{type:'number',min,max,value})
+  input.onchange=()=>{
+    if(!between(input.valueAsNumber,min,max)){input.value=value;return}
+    remember();value=input.valueAsNumber;change(value);save()
+  }
+  return input
+}
+function treasureSheet(){
+  const el=popup('sheet','Odměny za poklady')
+  node(el,'p','Každý druh pokladu může mít vlastní odměnu. Body, mince a životy lze kombinovat.')
+  let selected=art.treasures[0]
+  const entries=[...new Set([...art.treasures,...p.maps.flat().filter(t=>art.role(t,p)==='C'),
+    ...Object.keys(p.treasures),...art.catalog.C.map((_,i)=>art.code('C',i)),...p.art.map((_,i)=>'U'+i).filter(t=>art.role(t,p)==='C')])]
+  const form=node(el,'div')
+  menu(el,'Vyber poklad',entries.map(t=>[t,art.label(t,p)]),selected,t=>{selected=t;drawReward()})
+  const controls=node(el,'div')
+  function drawReward(){
+    controls.replaceChildren();form.replaceChildren()
+    const previewBox=node(form,'div','', 'portrait');preview(previewBox,selected,p)
+    node(previewBox,'strong',art.label(selected,p))
+    const custom=p.treasures[selected]
+    menu(controls,'Odměna',[['default','Podle společného pravidla'],['custom','Vlastní odměna']],custom?'custom':'default',value=>{
+      remember()
+      if(value==='default')delete p.treasures[selected]
+      else if(Object.keys(p.treasures).length<256)p.treasures[selected]={points:p.reward,coins:1,lives:0}
+      save();drawReward()
+    })
+    if(custom){
+      for(const [k,title,max] of rewardFields)economyNumber(controls,title,custom[k],0,max,v=>custom[k]=v)
+      node(controls,'p','Vlastní odměna nahradí společné přičtení bodů nebo života. Ostatní pravidla fungují dál.')
+    }
+  }
+  drawReward()
+}
+let previewAudio=null
+function stopPreview(){if(previewAudio){previewAudio.pause();previewAudio=null}}
+function economyPanel(panel){
+  node(panel,'h3','Hudba a zvuky')
+  const config=p.audio
+  menu(panel,'Hudba na pozadí',musicChoices,config.track,v=>{stopPreview();remember();config.track=v;render()})
+  menu(panel,'Hudba pro úroveň '+(n+1),[['','Podle celé hry'],...musicChoices],config.levels[n]??'',v=>{
+    remember();while(config.levels.length<=n)config.levels.push(null);config.levels[n]=v||null;render()
+  })
+  const track=config.levels[n]??config.track
+  node(panel,'p','Poslech vybrané úrovně: '+musicChoices.find(([id])=>id===track)[1])
+  button(panel,'▶ Poslechnout / zastavit',()=>{
+    if(previewAudio){stopPreview();return}
+    if(track==='off'||!config.musicVolume)return
+    previewAudio=new Audio(AUDIO_ASSETS[track]);previewAudio.volume=config.musicVolume/100
+    previewAudio.onended=()=>{previewAudio=null}
+    previewAudio.play().catch(()=>stopPreview())
+  }).disabled=track==='off'
+  let effect='jump'
+  menu(panel,'Zkus zvuk',[
+    ['jump','Skok'],['collect','Poklad'],['life','Život'],['hurt','Zranění'],
+    ['buy','Nákup'],['open','Otevření'],['win','Výhra'],['lose','Konec hry'],
+    ['shoot','Laser'],['hit','Zásah'],['level','Další úroveň'],['equip','Převlek']
+  ],effect,v=>{effect=v;stopPreview()})
+  button(panel,'🔊 Přehrát zvuk',()=>{
+    stopPreview();if(!config.effectsVolume)return
+    const a=previewAudio=new Audio(AUDIO_ASSETS[effect]);a.volume=config.effectsVolume/100
+    a.onended=()=>{if(previewAudio===a)previewAudio=null}
+    a.play().catch(()=>stopPreview())
+  })
+  for(const [k,title] of [['musicVolume','Hlasitost hudby'],['effectsVolume','Hlasitost zvuků']]){
+    const label=node(panel,'label',title+' (0–100) ')
+    const value=node(label,'b',config[k]),input=node(label,'input')
+    Object.assign(input,{type:'range',min:0,max:100,step:5,value:config[k]})
+    input.oninput=()=>value.textContent=input.value
+    input.onchange=()=>{remember();config[k]=+input.value;if(k==='musicVolume'&&previewAudio)previewAudio.volume=config[k]/100;save()}
+  }
+  button(panel,'🔔 Vyzkoušet zvuk pokladu',()=>{const a=new Audio(AUDIO_ASSETS.collect);a.volume=config.effectsVolume/100;a.play().catch(()=>{})})
+  node(panel,'h3','Poklady a životy')
+  button(panel,'🎁 Odměny za poklady',treasureSheet)
+  economyNumber(panel,'Počáteční životy',p.lives,1,99,v=>{p.lives=v;p.maxLives=Math.max(p.maxLives,v);render()})
+  economyNumber(panel,'Nejvyšší počet životů',p.maxLives,1,99,v=>{p.maxLives=v;p.lives=Math.min(p.lives,v);render()})
+  node(panel,'h3','Obchůdek')
+  menu(panel,'Obchůdek ve hře',[[false,'Vypnuto'],[true,'Zapnuto']],p.shop.enabled,v=>{remember();p.shop.enabled=v;render()})
+  if(!p.shop.enabled)return
+  node(panel,'p','Jen herní mince. Kostýmy, trvalá vylepšení a mince zůstávají mezi úrovněmi; štít vydrží 5 sekund.')
+  const names=[['skin','Jiný hrdina'],['tint','Jiná barva'],['life','Život navíc'],['speed','Rychlost +50'],['jump','Skok +1'],['shield','Štít na 5 sekund']]
+  const heroes=[...new Set([...art.shopHeroes,...art.catalog.A.map((_,i)=>art.code('A',i)),
+    ...p.art.map((_,i)=>'U'+i).filter(t=>art.role(t,p)==='A')])]
+  p.shop.items.forEach((item,i)=>{
+    const box=node(panel,'details');const summary=node(box,'summary',(item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙')
+    const label=node(box,'label','Vtipný název ')
+    const input=node(label,'input');input.maxLength=40;input.value=item.name||'';input.onchange=()=>{remember();item.name=input.value;summary.textContent=(item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙';save()}
+    menu(box,'Druh odměny',names,item.kind,v=>{
+      remember();p.shop.items[i]={kind:v,price:item.price,name:item.name,...(v==='skin'?{image:heroes[0]}:v==='tint'?{tint:12}:{})};render()
+    })
+    economyNumber(box,'Cena v mincích',item.price,1,9999,v=>{item.price=v;summary.textContent=(item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙'})
+    if(item.kind==='skin'){
+      const pic=node(box,'div');preview(pic,item.image,p)
+      menu(box,'Vzhled',heroes.map(t=>[t,art.label(t,p)]),item.image,v=>{remember();item.image=v;pic.replaceChildren();preview(pic,v,p);save()})
+    }
+    if(item.kind==='tint')swatches(box,item.tint,v=>{remember();item.tint=v;save()})
+    button(box,'Odstranit nabídku',()=>{remember();p.shop.items.splice(i,1);render()})
+  })
+  button(panel,'＋ Přidat nabídku',()=>{remember();p.shop.items.push({kind:'skin',price:25,image:heroes[0]});render()}).disabled=p.shop.items.length>=12
+}
 const missions=[
   ['Gravitace','Gravitace tě táhne dolů. Nastav v další úrovni jinou gravitaci. Kde dopadneš dřív?'],
   ['Souřadnice','X počítej doprava a Y dolů. Začni nulou vlevo nahoře. Zkus X 3, Y 2.'],
@@ -225,7 +328,7 @@ const missions=[
   ['Zkouška s kamarádem','Nech někoho hrát. Kde se zarazí? Zkus jednu věc vylepšit.']
 ]
 function render(){
-  pointer=null
+  stopPreview();pointer=null
   canvas.style.touchAction=tab?'pan-y':'none'
   save()
   $('name').value=p.name
@@ -234,9 +337,9 @@ function render(){
   $('tabs').replaceChildren()
   const panel=$('panel')
   panel.replaceChildren()
-  const names=['🔨 Stavění','🌍 Svět a hrdina','⚙ Pohyb','⚡ Pravidla','🚀 Mise','✦ Pokročilé']
+  const names=['🔨 Stavění','🌍 Svět a hrdina','⚙ Pohyb','⚡ Pravidla','🚀 Mise','✦ Pokročilé','🎵 Zvuk a odměny']
   names.forEach((label,i)=>button($('tabs'),label,()=>openTab(i),tab===i))
-  node(panel,'h3',['Co přidáš?','Vyber si','Jak se hýbu?','Nepřátelé','Zkus pokus','Střelba a životy'][tab])
+  node(panel,'h3',['Co přidáš?','Vyber si','Jak se hýbu?','Nepřátelé','Zkus pokus','Střelba a životy','Zvuk, poklady a obchod'][tab])
   if(tab===0){
     mapTools(panel)
     button(panel,'▦ Knihovna',()=>library(tool==='.'?'C':art.role(tool,p))).className='wide active'
@@ -278,7 +381,7 @@ function render(){
       const input=node(l,'input')
       Object.assign(input,{type:'range',min,max,step,value:p[k]})
       input.oninput=()=>value.textContent=input.value
-      input.onchange=()=>{remember();p[k]=+input.value;save()}
+      input.onchange=()=>{remember();p[k]=+input.value;if(k==='lives')p.maxLives=Math.max(p.maxLives,p.lives);save()}
     }
     if(p.mode==='platform'){
       panel.append('Silnější gravitace tě rychleji stáhne dolů.')
@@ -295,7 +398,7 @@ function render(){
       const d=node(panel,'details')
       node(d,'summary',title);node(d,'p',text)
     }
-  }else{
+  }else if(tab===5){
     shooting(panel,'playerShot')
     shooting(panel,'enemyShot')
     numberField(panel,'enemyLives','Životy nepřítele',1,9)
@@ -308,7 +411,7 @@ function render(){
     adjust(panel,'showScore','Ukázat skóre?',[[true,'Ano'],[false,'Ne']])
     adjust(panel,'useLives','Počítat životy?',[[true,'Ano'],[false,'Ne']])
     numberField(panel,'timer','Sekund v úrovni (0 vypne čas)',0,300)
-  }
+  }else economyPanel(panel)
   guide();draw()
 }
 function guide(){
@@ -504,7 +607,7 @@ function mode(play){
   $('hud').hidden=$('pad').hidden=!play
   if(play){
     if(data.tour)data.tour=3
-    save();game.start(p,n);window.scrollTo(0,0)
+    stopPreview();save();game.start(p,n);window.scrollTo(0,0)
   }else{game.stop();render()}
 }
 $('play').onclick=()=>{if(checkStart(n))mode(true)}
@@ -630,12 +733,15 @@ $('export').onclick=()=>{
   article.querySelector('[data-full]')?.remove()
   article.querySelectorAll('nav').forEach(el=>el.hidden=false)
   article.querySelector('#score').textContent=''
+  const assets=Object.fromEntries(Object.entries(AUDIO_ASSETS).filter(([id])=>id===p.audio.track||p.audio.levels.includes(id)||!musicChoices.some(([key])=>key===id)))
   const json=JSON.stringify(publication(p)).replaceAll('<','\\u003c')
   download(`<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
   <title>Hra</title>${document.querySelector('style').outerHTML}
   <body class="playing"><main>${article.outerHTML}</main>
   <script>const project=JSON.parse(${JSON.stringify(json)});document.title=project.name;${artwork.toString()}
+const AUDIO_ASSETS=${JSON.stringify(assets)};
+${gameSound.toString()}
 (${engine.toString()})().start(project)</script></body></html>`,'html','text/html')
 }
 if(saved===null&&!warning)wizard(true)

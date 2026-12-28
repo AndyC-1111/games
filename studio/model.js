@@ -1,7 +1,7 @@
 const art=artwork()
 const categories={A:'Hrdinové',P:'Plošiny',C:'Poklady',H:'Nebezpečí',E:'Nepřátelé',S:'Start',F:'Cíle',D:'Dekorace'}
 const tiles={P:'Plošina',C:'Poklad',H:'Nebezpečí',E:'Nepřítel',S:'Start',F:'Cíl',D:'Dekorace','.':'Guma'}
-const ranges={speed:['Rychlost',90,250,10],jump:['Výška skoku v políčkách',1,5,1],gravity:['Gravitace',400,1600,100],lives:['Životy',1,9,1]}
+const ranges={speed:['Rychlost',90,250,10],jump:['Výška skoku v políčkách',1,5,1],gravity:['Gravitace',400,1600,100],lives:['Počáteční životy',1,99,1]}
 const events={C:'seberu poklad',E:'potkám nepřítele',H:'se dotknu nebezpečí',F:'dorazím do cíle',complete:'mám všechny poklady',score:'získám dost bodů',time:'vyprší čas',empty:'dojdou životy'}
 const actions={none:'Nic se nestane',points:'Přičti body',life:'Přidej život',lose:'Uber život a vrať mě',speed:'Zrychli mě',jump:'Zvyš můj skok',reset:'Vrať mě na start',open:'Otevři cíl',next:'Další úroveň',win:'Vyhraju hru',end:'Ukonči hru'}
 const choices={
@@ -119,10 +119,25 @@ function shot(enemy){
   return {control:'off',direction:enemy?'aim':'move',speed:enemy?120:240,
     interval:enemy?1000:500,power:1,image:enemy?'H2':'C2'}
 }
+const musicChoices=[['off','Bez hudby'],['arcade','Retro arkáda'],['space','Vesmírná mise'],['jungle','Džungle v pohybu'],['boss','Velký souboj'],['ice','Ledová jízda'],['factory','Robotí továrna']]
+const rewardFields=[['points','Body',9999],['coins','Mince',9999],['lives','Životy navíc',99]]
+const defaultTreasureRewards=()=>Object.fromEntries(art.treasures.map((id,i)=>[
+  id,{points:[1,5,10,15,20,25,35,100,50,60,80,150][i],coins:[1,3,5,10,15,20,30,100,40,50,75,150][i],lives:[0,0,0,0,0,0,0,1,0,0,1,2][i]}
+]))
+const defaultShop=()=>({enabled:false,items:[
+  {kind:'skin',image:art.shopHeroes[0],price:20,name:'Ponožkový ninja'},
+  {kind:'skin',image:art.shopHeroes[1],price:35,name:'Banánový rytíř'},
+  {kind:'skin',image:art.shopHeroes[5],price:45,name:'Robot v trenkách'},
+  {kind:'tint',tint:12,price:15,name:'Žvýkačkový nátěr'},
+  {kind:'speed',price:25,name:'Turbo ponožky'},
+  {kind:'jump',price:30,name:'Žabí tenisky'},
+  {kind:'shield',price:20,name:'Bublinková helma'},
+  {kind:'life',price:50,name:'Nouzový hambáč'}
+]})
 function fresh(){
   const rules=Object.fromEntries(Object.keys(events).map(k=>[k,choices[k][0]]))
   Object.assign(rules,{stomp:'touch',hit:'damage',struck:'hurt',defeat:'none',clear:'none'})
-  return {version:4,goals:{},goalAction:'next',foes:{},stars:[],recent:[],
+  return {version:5,maxLives:20,treasures:defaultTreasureRewards(),audio:{track:'arcade',musicVolume:35,effectsVolume:65,levels:[]},shop:defaultShop(),goals:{},goalAction:'next',foes:{},stars:[],recent:[],
     name:'Moje hra',world:0,hero:'A',heroName:'',tint:0,speed:160,jump:3,gravity:900,lives:3,
     reward:1,all:false,art:[],names:{},width:14,height:8,maps:[],rules,
     mode:'platform',auto:false,enemyLives:1,playerShot:shot(false),enemyShot:shot(true),
@@ -208,10 +223,10 @@ function between(v,min,max){return Number.isInteger(v)&&v>=min&&v<=max}
 function short(s){return typeof s==='string'&&s.length<=40}
 function record(v){return v&&typeof v==='object'&&!Array.isArray(v)}
 function project(raw){
-  need(record(raw)&&[1,2,3,4].includes(raw.version)&&short(raw.name))
+  need(record(raw)&&[1,2,3,4,5].includes(raw.version)&&short(raw.name))
   const p=fresh()
   for(const [k,[,min,max,step]] of Object.entries(ranges)){
-    need(between(raw[k],min,max)&&raw[k]%step===0)
+    need(between(raw[k],min,k==='lives'&&raw.version<5?9:max)&&raw[k]%step===0)
     p[k]=raw[k]
   }
   need([1,5,10].includes(raw.reward)&&typeof raw.all==='boolean')
@@ -248,7 +263,7 @@ function project(raw){
   }
   p.world=raw.world
   const known=new Set([...preset,...p.art.map((_,i)=>'U'+i)])
-  if(raw.version===4){
+  if(raw.version>=4){
     for(const t of [...known]){
       if(art.role(t,p)==='S')continue
       for(const r of ['A','E','H','P','C','F','D'])known.add(art.assign(t,r,p))
@@ -256,7 +271,7 @@ function project(raw){
   }
   if(raw.version>=3){
     readMode(raw,p,known)
-    if(raw.version===4)readExtras(raw,p,known)
+    if(raw.version>=4)readExtras(raw,p,known)
     if(p.mode!=='platform')need(!Object.values(p.rules).includes('jump'))
   }
   else p.height=p.width*4/7
@@ -267,7 +282,35 @@ function project(raw){
     for(const r of ['S','F'])need(m.filter(t=>art.role(t,p)===r).length<=1)
     return m.slice()
   })
+  if(raw.version>=5)readEconomy(raw,p,known)
+  else {
+    p.maxLives=99;p.treasures={};p.audio.track='off';p.audio.effectsVolume=0
+  }
   return p
+}
+function readEconomy(raw,p,known){
+  need(between(raw.maxLives,p.lives,99))
+  p.maxLives=raw.maxLives
+  need(record(raw.treasures)&&Object.keys(raw.treasures).length<=256)
+  p.treasures={}
+  for(const [t,reward] of Object.entries(raw.treasures)){
+    need(known.has(t)&&art.role(t,p)==='C'&&record(reward))
+    const entry={}
+    for(const [k,,max] of rewardFields){need(between(reward[k],0,max));entry[k]=reward[k]}
+    p.treasures[t]=entry
+  }
+  const a=raw.audio
+  need(record(a)&&musicChoices.some(([id])=>id===a.track)&&between(a.musicVolume,0,100)&&between(a.effectsVolume,0,100))
+  need(Array.isArray(a.levels)&&a.levels.length<=p.maps.length&&a.levels.every(t=>t===null||musicChoices.some(([id])=>id===t)))
+  p.audio={track:a.track,musicVolume:a.musicVolume,effectsVolume:a.effectsVolume,levels:a.levels.slice()}
+  need(record(raw.shop)&&typeof raw.shop.enabled==='boolean'&&Array.isArray(raw.shop.items)&&raw.shop.items.length<=12)
+  p.shop={enabled:raw.shop.enabled,items:raw.shop.items.map(o=>{
+    need(record(o)&&['life','skin','tint','speed','jump','shield'].includes(o.kind)&&between(o.price,1,9999))
+    need(o.name===undefined||short(o.name));const item={kind:o.kind,price:o.price,name:o.name||''}
+    if(o.kind==='skin'){need(known.has(o.image)&&art.role(o.image,p)==='A');item.image=o.image}
+    if(o.kind==='tint'){need(between(o.tint,1,15));item.tint=o.tint}
+    return item
+  })}
 }
 function playable(p,from){
   for(let i=from;i<p.maps.length;i++){
@@ -301,5 +344,8 @@ function publication(p){
   const playerShot=visible(p.playerShot,false),enemyShot=visible(p.enemyShot,true)
   const foes={}
   for(const m of p.maps)for(const t of m)if(p.foes[t])foes[include(t)]=p.foes[t]
-  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,recent:[],stars:[]}
+  const treasures={}
+  for(const m of p.maps)for(const t of m)if(p.treasures[t])treasures[include(t)]=p.treasures[t]
+  const shop={enabled:p.shop.enabled,items:p.shop.enabled?p.shop.items.map(o=>o.kind==='skin'?{...o,image:include(o.image)}:{...o}):[]}
+  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,treasures,shop,recent:[],stars:[]}
 }

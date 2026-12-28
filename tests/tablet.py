@@ -102,6 +102,7 @@ def test_app(ctx, url, site):
     page.fill("#name", "Moje kresba")
     expect(page.locator("#status")).to_have_text("✓ Uloženo")
     read = "localStorage.getItem('herni-dilna-v1')"
+    page.wait_for_function("""()=>JSON.parse(localStorage.getItem('herni-dilna-v1')).items[0].name==='Moje kresba'""")
     saved = page.evaluate(read)
     assert json.loads(saved)["items"][0]["art"]
     page.evaluate("caches.open('jina-aplikace').then(()=>true)")
@@ -137,7 +138,7 @@ def test_app(ctx, url, site):
       return done
     }"""
     assert page.evaluate(update) == "redundant"
-    assert page.title() == "Herní dílna"
+    assert page.title() == "Herní dílna 2.0.0"
     js.write_bytes(original)
     for _ in range(3):
         state = page.evaluate(update)
@@ -145,7 +146,7 @@ def test_app(ctx, url, site):
             break
     assert state == "installed", state
     expect(page.locator("#update")).not_to_have_attribute("hidden", "")
-    assert page.title() == "Herní dílna"
+    assert page.title() == "Herní dílna 2.0.0"
     assert page.evaluate(read) == saved
     next_page = ctx.new_page()
     # Po ukončení posledního klienta má Chrome krátkou prodlevu před aktivací.
@@ -156,7 +157,7 @@ def test_app(ctx, url, site):
       return !reg.waiting&&reg.active?.state==='activated'
     }""", arg=url, timeout=10000)
     next_page.goto(url)
-    expect(next_page).to_have_title("Aktualizace – Herní dílna")
+    expect(next_page).to_have_title("Aktualizace – Herní dílna 2.0.0")
     assert next_page.evaluate(read) == saved
     after = next_page.evaluate("caches.keys()")
     assert set(initial) & set(after) == {"jina-aplikace"}

@@ -22,7 +22,7 @@ clock = """() => {
 
 
 def local(route):
-    path = (root / "studio" / (route.request.url[len(url):] or "index.html")).resolve()
+    path = (root / "studio" / (route.request.url.split("?")[0][len(url):] or "index.html")).resolve()
     if not route.request.url.startswith(url) or not path.is_relative_to(root / "studio"):
         route.abort()
         return
