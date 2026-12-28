@@ -5,8 +5,9 @@
   performance.now=()=>now
   const ctx=canvas.getContext('2d'),image=ctx.drawImage.bind(ctx)
   ctx.drawImage=(bitmap,...args)=>{
-    if(bitmap.width===32){
-      hero=args
+    if(bitmap.width===32&&args.length===4&&args[2]===48&&args[3]===48){
+      // Převod na dřívější souřadnice 32bodové kresby pro test fyziky.
+      hero=[args[0]+8,args[1]+8]
       const transform=ctx.getTransform()
       cam=[-transform.e/transform.a,-transform.f/transform.d]
     }
@@ -30,7 +31,7 @@
     return d
   }
   const score=s=>$('score').textContent.includes(s)
-  const play=d=>game.start(project(d))
+  const play=d=>{hero=null;game.start(project(d));check(hero!==null,'zvětšený hrdina 48 × 48')}
   const right='ArrowRight',up='ArrowUp',left='ArrowLeft',down='ArrowDown'
   for(const [mode,width,height] of [['platform',70,8],['right',42,8],['up',14,40]]){
     const d=demo(mode,width,height),vertical=mode==='up'

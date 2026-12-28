@@ -42,6 +42,23 @@ function engine(){
   const sky=background.getContext('2d')
   sky.scale(2,2)
   let lastWorld=-1,jumpUntil=0,fireOnce=false
+  // Hrdina má vlastní obrazovou cache: zakoupený vzhled nesmí přebarvit jiné dílky.
+  // Větší kresba je pouze vizuální. Kolize a poloha chodidel zůstávají stejné.
+  const heroBitmap=document.createElement('canvas')
+  heroBitmap.width=heroBitmap.height=32
+  const heroCtx=heroBitmap.getContext('2d')
+  let heroStamp=null
+  function drawHero(data){
+    const stamp=[hero,tint,data.world,data.mode].join('/')
+    if(stamp!==heroStamp){
+      heroCtx.clearRect(0,0,32,32)
+      art.paint(heroCtx).tile(hero,0,0,{...data,hero,tint})
+      heroStamp=stamp
+    }
+    const size=48
+    // U plošinovky drž spodní okraj kresby u chodidel, jinde její střed.
+    c.drawImage(heroBitmap,Math.round(x-12),Math.round(y-(platform?22:14)),size,size)
+  }
   function draw(data,board,editing=true,left=0,top=0,zoom=1){
     const stamp=[data.world,data.tint,data.mode,data.hero].join('/')
     if(stamp!==theme){icons.clear();theme=stamp}
@@ -80,8 +97,7 @@ function engine(){
         sprite(s.image,0,0,g);c.restore()
       }
       if(shield>ticks)c.globalAlpha=.6
-      if(hero===g.hero&&tint===g.tint)sprite(hero,x-4,y-6,g)
-      else tile(hero,x-4,y-6,{...g,hero,tint})
+      drawHero(data)
     }
     c.restore()
   }
@@ -439,7 +455,7 @@ function engine(){
     paused=false;if(shopDialog.open)shopDialog.close();sound.stop()
   }
   function start(data,n=0){
-    stop()
+    stop();heroStamp=null
     g=data;w=g.width;h=g.height;view=viewport(g);platform=g.mode==='platform'
     combined=Object.keys(g.goals).length>0
     level=n;lives=Math.min(g.lives,g.maxLives??99);points=coins=speedBonus=jumpBonus=0;owned=new Set();hero=g.hero;tint=g.tint;paused=false;end='';load()
@@ -478,7 +494,7 @@ function engine(){
         const effects={life:'♥ Život navíc',skin:'Vzhled: '+(item.kind==='skin'?art.label(item.image,g):''),tint:'Nová barva',speed:'Rychlost +50',jump:'Skok +1',shield:'Štít na 5 sekund'}
         const name=item.name?item.name+' · '+effects[item.kind]:effects[item.kind]
         if(['skin','tint'].includes(item.kind)){
-          const pic=add(box,'canvas');pic.width=pic.height=48
+          const pic=add(box,'canvas');pic.width=pic.height=72
           icon(pic,item.kind==='skin'?item.image:hero,{...g,tint:item.kind==='tint'?item.tint:0})
         }
         add(box,'span',name)

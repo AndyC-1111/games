@@ -28,6 +28,13 @@ capture = """() => {
     return a;
   };
   window.Audio.prototype = AudioOriginal.prototype;
+  const draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(bitmap,...args){
+    if(this.canvas.matches('article canvas')&&bitmap.width===32&&args.length===4&&args[2]===48&&args[3]===48){
+      window.heroSprite=bitmap;
+    }
+    return draw.call(this,bitmap,...args);
+  };
 }"""
 
 def collect(page):
@@ -40,9 +47,12 @@ def collect(page):
         page.keyboard.up("ArrowRight")
 
 def shop(page):
+    page.wait_for_function("()=>!!window.heroSprite")
+    before = page.evaluate("heroSprite.toDataURL()")
     page.tap("#shop")
     modal = page.locator("#playShop")
     expect(modal).to_be_visible()
+    assert modal.locator("canvas").first.evaluate("c=>c.width===72&&c.height===72&&c.getBoundingClientRect().width>=70")
     expect(modal.get_by_text("Plný počet životů")).to_be_disabled()
     modal.get_by_role("button", name="Koupit · 75 🪙", exact=True).tap()
     expect(modal.get_by_role("button", name="Nasadit", exact=True)).to_be_visible()
@@ -51,6 +61,7 @@ def shop(page):
     modal.get_by_role("button", name="Pokračovat ve hře", exact=True).tap()
     expect(modal).not_to_be_visible()
     expect(page.locator("#score")).to_contain_text("🪙 25")
+    page.wait_for_function("before=>heroSprite.toDataURL()!==before",arg=before)
 
 with sync_playwright() as pw, TemporaryDirectory() as work:
     browser = pw.chromium.launch(executable_path=which("chromium"))
