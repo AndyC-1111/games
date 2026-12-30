@@ -345,6 +345,8 @@ function engine(){
         vy=-Math.sqrt(2*gravity*(jump*32+0.5))-gravity/240
         jumpUntil=0;sound.fx('jump')
       }
+      // V plošinovce šipka dolů zkrátí skok, ale neprojde podlahou.
+      if(!ground&&keys.has('ArrowDown')&&!keys.has('ArrowUp'))vy=Math.max(vy,300)
       vy+=gravity/120
     }else vy=ay*speed-sy*120
     let ny=y+vy/120
@@ -521,13 +523,14 @@ function engine(){
   }
   shopDialog.addEventListener('close',()=>{if(!shopDialog.open)leaveShop()})
   function controls(){
-    const pad=$('#pad')
     const manual=g.playerShot.control==='manual'
     $('#fire').hidden=!manual
-    $('#down').hidden=platform
-    $('#up').textContent=platform?'▲ Skok':'▲'
-    pad.classList.toggle('free',!platform)
+    $('#down').hidden=false
+    $('#up').textContent='▲'
     $('#up').setAttribute('aria-label',platform?'Skok':'Nahoru')
+    $('#up').title=platform?'Skok':'Nahoru'
+    $('#down').setAttribute('aria-label',platform?'Rychle dolů':'Dolů')
+    $('#down').title=platform?'Rychlejší sestup po skoku':'Dolů'
   }
   for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{
     if(!g||paused||end)return
