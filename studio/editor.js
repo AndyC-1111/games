@@ -654,24 +654,26 @@ function showLibrary(){
   if(!dialog.open)dialog.showModal()
 }
 // Ukázka je součástí offline dílny. Každé otevření dostane nezávislá data.
-function catSample(){
-  return project(JSON.parse($('catTemplate').textContent))
-}
-$('catCopy').onclick=()=>{
-  const item=catSample(),base=item.name
-  for(let i=2;data.items.some(v=>v.name===item.name);i++)item.name=base+' ('+i+')'
-  openGame(data.items.push(item)-1)
-}
-$('catPlay').onclick=()=>{
-  const item=catSample(),back=$('back'),previous=back.onclick
-  dialog.close()
-  document.body.classList.remove('empty')
-  const leave=titleScreen(game,item,()=>mode(true,item,true),()=>{
-    back.onclick=previous
-    mode(false,item,true)
-    showLibrary()
-  })
-  back.onclick=leave
+for(const id of ['cat','octo','ghost']){
+  function readSample(){
+    return project(JSON.parse($(id+'Template').textContent))
+  }
+  $(id+'Copy').onclick=()=>{
+    const item=readSample(),base=item.name
+    for(let i=2;data.items.some(v=>v.name===item.name);i++)item.name=base+' ('+i+')'
+    openGame(data.items.push(item)-1)
+  }
+  $(id+'Play').onclick=()=>{
+    const item=readSample(),back=$('back'),previous=back.onclick
+    dialog.close()
+    document.body.classList.remove('empty')
+    const leave=titleScreen(game,item,()=>mode(true,item,true),()=>{
+      back.onclick=previous
+      mode(false,item,true)
+      showLibrary()
+    })
+    back.onclick=leave
+  }
 }
 $('library').onclick=showLibrary
 dialog.oncancel=e=>{if(!data.items.length)e.preventDefault()}
