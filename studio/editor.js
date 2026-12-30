@@ -600,14 +600,14 @@ function checkStart(from){
   if(error)alert(error)
   return !error
 }
-function mode(play){
+function mode(play,source=p){
   pointer=null
   document.body.classList.toggle('playing',play)
   for(const el of [document.querySelector('header'),$('edit'),$('panel'),$('levels')])el.hidden=play
   $('hud').hidden=$('pad').hidden=!play
   if(play){
     if(data.tour)data.tour=3
-    stopPreview();save();game.start(p,n);window.scrollTo(0,0)
+    stopPreview();save();game.start(source,n);window.scrollTo(0,0)
   }else{game.stop();render()}
 }
 $('play').onclick=()=>{if(checkStart(n))mode(true)}
@@ -639,7 +639,7 @@ function showLibrary(){
   const empty=data.items.length===0
   document.body.classList.toggle('empty',empty)
   $('empty').hidden=$('portal').hidden=!empty
-  for(const id of ['close','currentTitle','download','export'])$(id).hidden=empty
+  for(const id of ['close','currentTitle','download','publish','export'])$(id).hidden=empty
   const list=$('list')
   list.replaceChildren()
   data.items.forEach((item,i)=>{
@@ -725,7 +725,120 @@ function backup(item){
   download(JSON.stringify(item),'json','application/json',item.name)
 }
 $('download').onclick=()=>backup(p)
-$('export').onclick=()=>{
+// Stejná úvodní a závěrečná obrazovka v náhledu i v samostatném HTML.
+function titleScreen(player,g,run,exit){
+  const info=g.edition
+  const box=document.createElement('dialog')
+  document.body.append(box)
+  box.className='premiere'
+  let music
+  function add(tag,label,action){
+    const e=document.createElement(tag)
+    e.textContent=label
+    if(action)e.onclick=action
+    box.append(e)
+    return e
+  }
+  function hide(){music?.pause();box.close();box.replaceChildren()}
+  function leave(){hide();box.remove();document.removeEventListener('gameover',over);exit?.()}
+  function play(){hide();run()}
+  function show(){
+    if(exit)add('button','✕ Do dílny',leave)
+    add('p','My Game Studio · v'+info.number+(info.author?' · '+info.author:''))
+    add('h1',g.name)
+    const pic=add('canvas','')
+    if(info.cover==='hero'){
+      pic.width=pic.height=96
+      player.icon(pic,g.hero,g)
+    }else{
+      const board=document.querySelector('article canvas')
+      player.draw(g,g.maps[0])
+      pic.width=448;pic.height=256
+      pic.getContext('2d').drawImage(board,0,0,448,256)
+    }
+    add('b',info.level+' · Počet úrovní '+g.maps.length)
+    if(info.story)add('p',info.story)
+    add('h3','🎯 Tvůj úkol')
+    add('p',info.goal)
+    add('h3','🎮 Ovládání')
+    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+' Na tabletu použij tlačítka na obrazovce.')
+    add('button','▶ Hrát',play).className='gold'
+    if(info.music!=='off'){
+      music=new Audio(AUDIO_ASSETS[info.music]);music.loop=true;music.volume=g.audio.musicVolume/100
+      const b=add('button','♪ Pustit hudbu',()=>{if(music.paused)music.play().catch(()=>{});else music.pause()})
+      music.onplay=()=>b.textContent='♪ Zastavit hudbu'
+      music.onpause=()=>b.textContent='♪ Pustit hudbu'
+    }
+    box.showModal();box.scrollTop=0
+  }
+  function over(e){
+    add('h1',e.detail)
+    add('p',g.name)
+    add('p',document.getElementById('score').textContent)
+    add('button','↻ Hrát znovu',play).className='gold'
+    add('button','🏠 Úvod',()=>{hide();player.stop();show()})
+    if(exit)add('button','Do dílny',leave)
+    box.showModal()
+  }
+  document.addEventListener('gameover',over)
+  box.oncancel=e=>{e.preventDefault();if(exit)leave()}
+  show()
+  return leave
+}
+function readyGame(){
+  const g=publication(p)
+  g.edition=edition(p.edition)
+  g.edition.goal ||= suggestedGoal(p)
+  return g
+}
+function publishing(){
+  const box=document.createElement('dialog')
+  box.className='publish'
+  document.body.append(box)
+  const info=edition(p.edition)
+  const add=(tag,title)=>{const el=document.createElement(tag);el.textContent=title;box.append(el);return el}
+  const action=(title,fn)=>{const b=add('button',title);b.onclick=fn;return b}
+  action('✕ Zavřít',()=>box.close())
+  add('h2','🚀 Vydání hry · '+p.name)
+  add('p','Použij přezdívku. Do hry nepiš osobní údaje.')
+  function field(k,title,size,options){
+    const label=add('label',title)
+    const input=document.createElement(options?'select':size>40?'textarea':'input')
+    label.append(input)
+    if(options)for(const [value,name] of options)input.add(new Option(name,value))
+    else input.maxLength=size
+    input.value=info[k]
+    input.oninput=()=>{info[k]=input.value;p.edition=edition(info);save()}
+    return input
+  }
+  field('author','Přezdívka autora',24)
+  field('story','📖 Příběh',400)
+  add('p','Návrh podle pravidel · '+suggestedGoal(p))
+  field('goal','🎯 Vlastní cíl',240).placeholder='Nech prázdné pro automatický návrh.'
+  field('level','Obtížnost',0,['Lehká','Střední','Těžká'].map(v=>[v,v]))
+  field('cover','Titulní obrázek',0,[['hero','Hrdina'],['map','První úroveň']])
+  field('music','Hudba v úvodu',0,musicChoices)
+  field('number','Verze hry',12)
+  function test(preview){
+    if(!checkStart(0))return
+    box.close();dialog.close();stopPreview()
+    const g=readyGame(),old=n
+    let close
+    const back=()=>close()
+    const run=()=>{n=0;mode(true,g);$('back').onclick=back}
+    close=titleScreen(game,g,run,()=>{$('back').onclick=()=>mode(false);n=old;mode(false);publishing()})
+    if(!preview)document.querySelector('.premiere .gold').click()
+  }
+  action('👁 Náhled',()=>test(true))
+  action('🎮 Otestovat od začátku',()=>test(false))
+  action('📦 Připravit k vydání',exportGame).className='gold'
+  add('p','Stáhne se samostatná hra HTML. Na internet ji může dát maminka po vyzkoušení.')
+  box.onclose=()=>box.remove()
+  box.showModal()
+}
+$('publish').onclick=publishing
+$('export').onclick=exportGame
+function exportGame(){
   if(!checkStart(0))return
   const article=document.querySelector('article').cloneNode(true)
   article.querySelector('#levels').remove()
@@ -733,8 +846,8 @@ $('export').onclick=()=>{
   article.querySelector('[data-full]')?.remove()
   article.querySelectorAll('nav').forEach(el=>el.hidden=false)
   article.querySelector('#score').textContent=''
-  const assets=Object.fromEntries(Object.entries(AUDIO_ASSETS).filter(([id])=>id===p.audio.track||p.audio.levels.includes(id)||!musicChoices.some(([key])=>key===id)))
-  const json=JSON.stringify(publication(p)).replaceAll('<','\\u003c')
+  const assets=Object.fromEntries(Object.entries(AUDIO_ASSETS).filter(([id])=>id===p.edition?.music||id===p.audio.track||p.audio.levels.includes(id)||!musicChoices.some(([key])=>key===id)))
+  const json=JSON.stringify(readyGame()).replaceAll('<','\\u003c')
   download(`<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
   <title>Hra</title>${document.querySelector('style').outerHTML}
@@ -742,7 +855,8 @@ $('export').onclick=()=>{
   <script>const project=JSON.parse(${JSON.stringify(json)});document.title=project.name;${artwork.toString()}
 const AUDIO_ASSETS=${JSON.stringify(assets)};
 ${gameSound.toString()}
-(${engine.toString()})().start(project)</script></body></html>`,'html','text/html')
+const player=(${engine.toString()})();
+(${titleScreen.toString()})(player,project,()=>player.start(project))</script></body></html>`,'html','text/html')
 }
 if(saved===null&&!warning)wizard(true)
 else if(!data.items.length)showLibrary()

@@ -428,6 +428,7 @@ function engine(){
     const score=$('#score')
     if(score.textContent!==text)score.textContent=text
     if(end){
+      document.dispatchEvent(new CustomEvent('gameover',{detail:end}))
       sound.finish();sound.fx(end.startsWith('Výhra')?'win':'lose')
       if($('#shop'))$('#shop').disabled=true
       c.fillStyle='#151435ed';c.fillRect(80,94,288,66)
@@ -522,7 +523,7 @@ function engine(){
     $('#up').setAttribute('aria-label',platform?'Skok':'Nahoru')
   }
   for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{
-    if(!g||paused)return
+    if(!g||paused||end)return
     const key=e.code==='Space'?'ArrowUp':e.code==='KeyX'?'Fire':e.key
     if(!key.startsWith('Arrow')&&key!=='Fire')return
     e.preventDefault()

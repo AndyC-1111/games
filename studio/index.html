@@ -6,7 +6,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/dilna-192.png">
 <meta name="theme-color" content="#302352">
-<title>Herní dílna 2.0.0</title>
+<title>Herní dílna 2.1.0</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -161,10 +161,18 @@ dialog{padding:10px}
   .playing canvas{min-width:0;object-fit:contain}
 }
 .shop-offer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #53577a;padding:8px 0}.shop-offer canvas{width:48px;height:48px;image-rendering:pixelated}.shop-offer span{flex:1}.shop-dialog{max-height:86dvh;overflow:auto}
+
+.publish,.premiere{overflow:auto;overflow-wrap:anywhere}
+.publish textarea{width:100%;min-height:5em;font:inherit;padding:10px;border-radius:10px;display:block}
+.premiere{background:linear-gradient(145deg,#302764,#141630);text-align:center;padding:22px;color:white}
+.premiere h1,.premiere h3{color:#ffe18a;margin:10px 0}
+.premiere p{white-space:pre-line;line-height:1.45;margin:10px 0}
+.premiere canvas{display:block;width:auto;height:auto;max-width:100%;margin:10px auto;border-radius:16px;image-rendering:pixelated}
+.premiere button,.publish button{min-height:44px}
 </style>
-<link rel="stylesheet" href="./tablet.css?v=2.0.0">
+<link rel="stylesheet" href="./tablet.css?v=2.1.0">
 <main>
-<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna 2.0.0</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
+<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna 2.1.0</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
 <section id="edit">
 <nav><input id="name" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
 <nav id="tabs"></nav>
@@ -194,7 +202,7 @@ dialog{padding:10px}
 <button id="download">💾 Stáhnout zálohu</button>
 <button id="upload">📥 Načíst zálohu</button><input type="file" accept=".json" hidden id="file">
 <p>Hry zůstávají jen v tomto prohlížeči. Do názvu nepiš osobní údaje. Vymazáním dat prohlížeče o ně můžeš přijít. Ulož si zálohu každé hry.</p>
-<button id="export">🎮 Stáhnout hru (HTML)</button>
+<button class="gold" id="publish">🚀 Vydání hry</button><button id="export">🎮 Stáhnout hru (HTML)</button>
 <a id="portal" href="../" hidden>← Na portál</a>
 </dialog>
 <template id="trashIcon">
@@ -217,16 +225,16 @@ dialog{padding:10px}
 <dialog id="sheet"></dialog>
 <dialog id="painter"></dialog>
 </main>
-<script src="art.js?v=2.0.0"></script>
-<script src="model.js?v=2.0.0"></script>
-<script src="audio-assets.js?v=2.0.0"></script>
-<script src="audio-assets-2.js?v=2.0.0"></script>
-<script src="audio-assets-3.js?v=2.0.0"></script>
-<script src="audio.js?v=2.0.0"></script>
-<script src="game.js?v=2.0.0"></script>
-<script src="ideas.js?v=2.0.0"></script>
-<script src="workshop.js?v=2.0.0"></script>
-<script src="tools.js?v=2.0.0"></script>
-<script src="editor.js?v=2.0.0"></script>
-<script src="tablet.js?v=2.0.0"></script>
+<script src="art.js?v=2.1.0"></script>
+<script src="model.js?v=2.1.0"></script>
+<script src="audio-assets.js?v=2.1.0"></script>
+<script src="audio-assets-2.js?v=2.1.0"></script>
+<script src="audio-assets-3.js?v=2.1.0"></script>
+<script src="audio.js?v=2.1.0"></script>
+<script src="game.js?v=2.1.0"></script>
+<script src="ideas.js?v=2.1.0"></script>
+<script src="workshop.js?v=2.1.0"></script>
+<script src="tools.js?v=2.1.0"></script>
+<script src="editor.js?v=2.1.0"></script>
+<script src="tablet.js?v=2.1.0"></script>
 </html>

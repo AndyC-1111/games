@@ -222,6 +222,26 @@ function need(ok){if(!ok)throw Error('Neplatná záloha')}
 function between(v,min,max){return Number.isInteger(v)&&v>=min&&v<=max}
 function short(s){return typeof s==='string'&&s.length<=40}
 function record(v){return v&&typeof v==='object'&&!Array.isArray(v)}
+function edition(raw={}){
+  const out={}
+  for(const [key,size] of Object.entries({author:24,story:400,goal:240,number:12}))
+    out[key]=typeof raw?.[key]==='string'?raw[key].trim().slice(0,size):''
+  out.number ||= '1.0'
+  out.level=['Lehká','Střední','Těžká'].includes(raw?.level)?raw.level:'Střední'
+  out.cover=raw?.cover==='map'?'map':'hero'
+  out.music=musicChoices.some(([id])=>id===raw?.music)?raw.music:'off'
+  return out
+}
+function suggestedGoal(p){
+  const q=p.goals,r=p.rules
+  const tasks={finish:'Dojdi do cíle',loot:'Posbírej všechny poklady',items:'Nasbírej předměty ('+q.items+')',points:'Získej '+q.points+' bodů',kills:'Poraz nepřátele ('+q.kills+')',all:'Poraz všechny nepřátele',boss:'Poraz všechny bosse',zones:'Prozkoumej části mapy ('+q.zones+')',stay:'Vydrž '+q.stay+' s',clean:'Neztrať život',limit:'Časový limit je '+q.limit+' s'}
+  if(Object.keys(q).length)return Object.keys(tasks).filter(k=>q[k]).map(k=>tasks[k]).join('. ')+'.'
+  const ways={complete:tasks.loot,score:'Získej '+p.threshold+' bodů',time:'Vydrž '+p.timer+' s',clear:tasks.all,defeat:'Poraz nepřítele',C:'Seber poklad',E:'Dotkni se nepřítele',F:tasks.finish}
+  const options=Object.keys(ways).filter(k=>['win','next'].includes(r[k])&&(k!=='time'||p.timer))
+  if(p.all&&options.includes('F'))ways.F=tasks.loot+' a dojdi do cíle'
+  const unlock=Object.keys(ways).filter(k=>r[k]==='open').map(k=>ways[k])
+  return (unlock.length?'Odemkni cíl. '+unlock.join(' nebo ')+'. ':'')+(options.map(k=>ways[k]).join(' / ')||'Prozkoumej svět')+'.'
+}
 function project(raw){
   need(record(raw)&&[1,2,3,4,5].includes(raw.version)&&short(raw.name))
   const p=fresh()
@@ -230,6 +250,7 @@ function project(raw){
     p[k]=raw[k]
   }
   need([1,5,10].includes(raw.reward)&&typeof raw.all==='boolean')
+  if(raw.edition)p.edition=edition(raw.edition)
   p.reward=raw.reward;p.all=raw.all;p.name=raw.name.trim()?raw.name:'Moje hra'
   need(Array.isArray(raw.maps)&&between(raw.maps.length,1,30))
   if(raw.version===1){

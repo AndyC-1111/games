@@ -1,13 +1,13 @@
 // Generuje python tests/release.py
 const release={
-  "id": "b4a990495451bb0d7b91",
-  "version": "2.0.0",
+  "id": "53923d336733e9d6158f",
+  "version": "2.1.0",
   "files": {
-    "index.html": "sha256-d0+NhLJ59kOw2pxj1c7H1VDgqcVZh1IMIGKou4Sikno=",
+    "index.html": "sha256-vqOEqSG5JQ/385fu2asarH+sZEjftLWXv3jxhvIVwjE=",
     "tablet.css": "sha256-gcswCNeIIBFYSKwCXlQBcrwFvragGKSC3shUtpyabLY=",
     "art.js": "sha256-UFk1PDxkSU6kwEHpPYr/mVfrbZvNEUZPKvuFm8eEkEw=",
-    "model.js": "sha256-A3ql2PojbbZbf0NZTji7/uAEDPRIrb21kU9cC/WYuRw=",
-    "game.js": "sha256-trJUKEhVT4FZdYIiGZQRQLA4YNeZ+0KNT7t3w0Bg7wo=",
+    "model.js": "sha256-jcB34u3rCcYoKcBsXt35qLWogJtHXwxXZFA+ge1mkHg=",
+    "game.js": "sha256-3kiOJynGkd0gRM5c4Lqe07mOCibG0qnf5TQ/sTJjA/0=",
     "audio.js": "sha256-8l5oYJD8wNYuGCd6i50zaEkqeTQl09geGmNjW+Bz9v4=",
     "audio-assets.js": "sha256-rzqnpbjTDuCQoT5nIhR72FLu1nALXS0KqyjDgx1fhYo=",
     "audio-assets-2.js": "sha256-i+cazjXCNRCzoWZHFZ92V6oDjUAXSolrCZiTS/ZY4QU=",
@@ -15,7 +15,7 @@ const release={
     "ideas.js": "sha256-V2rx179Yk06IrJgWYOmGJgJp/h/fqgN+bEn+i9C1mBA=",
     "workshop.js": "sha256-+kMKJCoE7e/kL9wPXmANgV/Tl+Az1E9TgtoF/iXs2Mk=",
     "tools.js": "sha256-NI00q9cJ9F1V5pEdg8IsJKLo2msaYwG+n5fejzO/Uw8=",
-    "editor.js": "sha256-QJXL7BL2Jh3Tt3zA0d0ryh5poPSnjkrXxvv6trKQL+M=",
+    "editor.js": "sha256-ZnfhegKpfbLbHugWS+Ls/uPyW8aYjMxZLlYeoYsl6vg=",
     "tablet.js": "sha256-80zkhWVfii+j6dL9wRZXIZuDC/PSbyziZE0++SCwICA=",
     "manifest.webmanifest": "sha256-IMEgJ8JbLS7Ff08D2Vdxq8VbiZlPYxnDsWZXr0G5DJs=",
     "icons/dilna-192.png": "sha256-oH58k/viGjxb+Lg5GIQsJKa03FK8bExc4xowrb7LEWg=",
