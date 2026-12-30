@@ -22,6 +22,7 @@ function suggestions(g,r){
 function artworkPicker(host,g,role,current,choose){
   const worlds=role==='world',all=worlds?art.worlds.map((_,i)=>i):[...preset,...g.art.map((_,i)=>'U'+i)]
   const lists={'Doporučené':suggestions(g,role),'Všechny':all}
+  if(worlds)lists['Jemné světy']=all.slice(art.firstQuiet)
   if(!worlds){
     Object.assign(lists,{'★ Oblíbené':g.stars,'Naposledy použité':g.recent},art.groups)
     for(const [r,name] of Object.entries(categories))lists[name]=all.filter(t=>art.role(t,g)===r)

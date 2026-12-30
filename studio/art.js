@@ -25,6 +25,17 @@ function artwork(){
     ['#9b69e6','#ffe5dc','#ff8eb2','#b458ad','#763482','#fff2c0'],
     ['#35183b','#ff6726','#bb3448','#782441','#341630','#ff7134']
   ]
+  // Nová čísla až za původní světy kvůli uloženým hrám.
+  const firstQuiet=worlds.length
+  worlds.push('Mlžné štíty','Tichá zátoka','Levandulové kopce','Polární noc','Písečné vlny','Bambusový háj')
+  palettes.push(
+    ['#456381','#8297a2','#708fa1','#405c77','#273d58','#aff1da'],
+    ['#285369','#5e9197','#517e8a','#305d72','#153c55','#a3e9ee'],
+    ['#574e79','#9985a0','#866f99','#564978','#392d56','#f3c3ef'],
+    ['#192846','#46577a','#465a79','#314466','#192a50','#98dbff'],
+    ['#856073','#bd937b','#ac7f76','#82576a','#593f56','#ffda91'],
+    ['#275357','#678e79','#4f7f72','#335c55','#203d47','#aee79c'])
+  const paints=['#1d2945','#354e70','#5787a0','#8ab7ce','#346463','#70a58a','#b3cc96','#51416b','#9677a6','#c18ca0','#e2ac80','#f3dbac','#d5e0e7','#786058','#433d50','#25263a']
   const code=(r,i)=>i?r+i:r
   // Vlastní pixelové předlohy. Zápis po řádcích, tečka je průhledná.
   // U symetrických strojů je uložená jen levá polovina.
@@ -164,7 +175,61 @@ function artwork(){
       c.arc(x,y,r,0,Math.PI*2)
       c.fill()
     }
-    function landscape(world){
+    function quiet(k){
+      const [top,bottom,far,near]=palettes[k+firstQuiet]
+      const grad=c.createLinearGradient(0,0,0,256)
+      grad.addColorStop(0,top);grad.addColorStop(1,bottom);box(grad,0,0,448,256)
+      if(k!==5)disk('#ffebd634',k%2?81:364,54,23)
+      function ridge(col,y,amp,phase){
+        c.beginPath();c.moveTo(0,256)
+        for(let x=0;x<=448;x+=4)c.lineTo(x,y+amp*Math.sin(x/54+phase)+amp*.35*Math.sin(x/26))
+        c.lineTo(448,256);c.fillStyle=col;c.fill()
+      }
+      if(k===0){
+        poly(far,0,215,0,142,72,83,145,151,192,109,282,181,383,92,448,150,448,256,0,256)
+        poly('#ffffff21',43,107,72,83,102,111,76,102,65,108,60,101)
+        ridge(near+'90',211,23,1)
+      }else if(k===1){
+        ridge(far,158,17,4);box(near+'80',0,166,448,90)
+        for(let i=0;i<8;i++)box('#c7e9f122',47+i*73%360,176+i*9,22+i%4*10,2)
+      }else if(k===2||k===4){
+        for(let i=0;i<3;i++)ridge(i?near+(i===1?'55':'88'):far,157+37*i,25-i*4,i*2+k)
+        if(k===2)for(let x of [18,40,385,407,422])poly(near+'a0',x-11,239,x,150+x%38,x+10,239)
+      }else if(k===3){
+        for(let i=0;i<18;i++)box('#c7dcf349',i*89%441,i*i*47%114,2,2)
+        for(let i=0;i<12;i++)ridge('#70d3cd08',60+i*5,25,i*.09)
+        ridge(near,202,19,3)
+      }else{
+        for(let x of [8,36,64,351,403,437]){
+          box(near+'86',x,0,7,256)
+          for(let y=x%70;y<256;y+=77){
+            box(far,x-1,y,9,3)
+            const d=x<100?1:-1
+            poly(near+'89',x,y,x+15*d,y-24,x+38*d,y-30,x+21*d,y-12)
+          }
+        }
+        ridge(near+'70',227,16,2)
+      }
+    }
+    function landscape(world,bg){
+      const mode=bg?.mode||'world'
+      if(mode==='world'){
+        if(world>=firstQuiet)quiet(world-firstQuiet)
+        else original(world)
+      }else{
+        box(bg.color,0,0,448,256)
+        if(mode==='paint')for(let i=0;i<448;i++){
+          const v=bg.pixels[i]
+          if(v!=='.')box(paints[parseInt(v,16)],i%28*16,Math.floor(i/28)*16,16,16)
+        }
+      }
+      const strength=bg?.strength??1
+      if(strength!==2&&mode!=='color'){
+        const veil=mode==='world'&&world<firstQuiet?'88':'40'
+        box('#25334c'+(strength===0?'bd':veil),0,0,448,256)
+      }
+    }
+    function original(world){
       const [top,bottom,far,near,dark]=palettes[world]
       const sky=c.createLinearGradient(0,0,0,220)
       sky.addColorStop(0,top)
@@ -409,5 +474,5 @@ function artwork(){
     }
     return {tile,landscape}
   }
-  return {worlds,catalog,colors,code,role,look,assign,label,groups,paint,treasures,shopHeroes}
+  return {worlds,paints,firstQuiet,catalog,colors,code,role,look,assign,label,groups,paint,treasures,shopHeroes}
 }

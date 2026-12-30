@@ -43,6 +43,23 @@ def samples(browser, errors):
         assert page.evaluate("p.mode") == mode
         assert page.evaluate("data.items.slice(0,-1)") == before
         assert page.evaluate("data.items.length") == len(before) + 1
+    original = page.evaluate("p.maps")
+    page.get_by_text("🌍 Svět a hrdina", exact=True).tap()
+    page.locator("#panel .portrait").first.tap()
+    page.get_by_text("Tichá zátoka", exact=True).tap()
+    mode = page.locator("#panel select").first
+    mode.select_option("color")
+    page.get_by_text("🎨 Nakreslit pozadí", exact=True).tap()
+    page.locator("#sheet canvas").tap(position={"x": 80, "y": 45})
+    page.get_by_text("✓ Použít", exact=True).tap()
+    pixels = page.evaluate("p.backdrop.pixels")
+    assert "5" in pixels
+    mode.select_option("world")
+    assert page.evaluate("p.backdrop.mode") == "world"
+    mode.select_option("paint")
+    assert page.evaluate("p.backdrop.pixels") == pixels
+    assert page.evaluate("p.maps") == original
+    assert page.evaluate("project(JSON.parse(JSON.stringify(p))).backdrop.pixels") == pixels
     page.close()
 
 

@@ -327,6 +327,74 @@ const missions=[
   ['Popletené světy','Spoj svět, hrdinu a pravidlo, které by spolu nikdo nečekal.'],
   ['Zkouška s kamarádem','Nech někoho hrát. Kde se zarazí? Zkus jednu věc vylepšit.']
 ]
+function backgroundTools(panel){
+  const blank='.'.repeat(448)
+  const bg=p.backdrop||{mode:'world',color:'#354e70',pixels:blank,strength:1}
+  function apply(change){set('backdrop',{...bg,...change})}
+  menu(panel,'Pozadí hry',[['world','Krajina'],['color','Jedna barva'],['paint','Moje kresba']],bg.mode,mode=>apply({mode}))
+  if(bg.mode!=='world'){
+    const color=node(node(panel,'label','Barva pozadí'),'input')
+    color.type='color';color.style.height='48px';color.value=bg.color
+    color.onchange=()=>apply({color:color.value})
+  }
+  if(bg.mode!=='color')menu(panel,'Výraznost pozadí',[[0,'Velmi jemné'],[1,'Jemné'],[2,'Plné barvy']],bg.strength,strength=>apply({strength}))
+  button(panel,'🎨 Nakreslit pozadí',()=>{
+    const el=popup('sheet','Nakresli pozadí')
+    const bar=el.querySelector('nav')
+    let pixels=bg.pixels,ink='5',active=null,previous=null
+    const history=[]
+    button(bar,'✓ Použít',()=>{el.close();apply({mode:'paint',pixels})}).className='gold'
+    const board=node(el,'canvas')
+    board.width=448;board.height=256;board.setAttribute('aria-label','Kreslení pozadí')
+    board.style.cssText='display:block;width:min(100%,85dvh);height:auto;margin:8px auto;touch-action:none;cursor:crosshair;outline:1px solid #939aba'
+    const ctx=board.getContext('2d')
+    const tools=node(el,'nav')
+    const undo=button(tools,'↶ Zpět',()=>{if(history.length){pixels=history.pop();drawBoard()}})
+    function rememberStroke(){if(history.length===60)history.shift();history.push(pixels)}
+    button(tools,'Vyčistit',()=>{rememberStroke();pixels=blank;drawBoard()})
+    const palette=node(el,'nav')
+    palette.style.justifyContent='center'
+    function brush(text,code,color){
+      const b=button(palette,text,()=>{ink=code;mark()})
+      b.dataset.ink=code
+      if(color)b.style.cssText='min-width:44px;background:'+color
+      b.setAttribute('aria-label',text||'Barva '+(parseInt(code,16)+1))
+    }
+    brush('Guma','.')
+    art.paints.forEach((v,i)=>brush('',i.toString(16),v))
+    function mark(){
+      for(const b of palette.children){
+        b.style.outline=b.dataset.ink===ink?'3px solid #ffd66c':''
+        b.setAttribute('aria-pressed',String(b.dataset.ink===ink))
+      }
+    }
+    function drawBoard(){
+      art.paint(ctx).landscape(p.world,{...bg,mode:'paint',pixels,strength:2})
+      ctx.fillStyle='#ffffff22'
+      for(let x=0;x<448;x+=16)ctx.fillRect(x,0,1,256)
+      for(let y=0;y<256;y+=16)ctx.fillRect(0,y,448,1)
+      undo.disabled=!history.length
+    }
+    function stroke(e){
+      if(active!==e.pointerId)return
+      const r=board.getBoundingClientRect()
+      const x=Math.floor((e.clientX-r.left)*28/r.width),y=Math.floor((e.clientY-r.top)*16/r.height)
+      if(x<0||x>=28||y<0||y>=16){previous=null;return}
+      const [a,b]=previous||[x,y],steps=Math.max(1,Math.abs(a-x),Math.abs(b-y))
+      const next=pixels.split('')
+      for(let i=1;i<=steps;i++)next[Math.round(b+(y-b)*i/steps)*28+Math.round(a+(x-a)*i/steps)]=ink
+      previous=[x,y];pixels=next.join('');drawBoard()
+    }
+    board.onpointerdown=e=>{
+      if(active!==null)return
+      board.setPointerCapture(e.pointerId);active=e.pointerId;previous=null;rememberStroke();stroke(e)
+    }
+    board.onpointermove=stroke
+    board.onlostpointercapture=board.onpointercancel=board.onpointerup=e=>{if(active===e.pointerId)active=null}
+    mark();drawBoard()
+  })
+}
+
 function render(){
   stopPreview();pointer=null
   canvas.style.touchAction=tab?'pan-y':'none'
@@ -359,9 +427,18 @@ function render(){
   }else if(tab===1){
     const world=button(panel,art.worlds[p.world],()=>{
       const el=popup('sheet','Vyber svět')
-      gallery(el,'world',p,p.world,i=>{el.close();set('world',i)})
+      const choose=i=>{
+        el.close();remember();p.world=i
+        if(p.backdrop)p.backdrop={...p.backdrop,mode:'world'}
+        render()
+      }
+      node(el,'h3','Jemné světy')
+      gallery(el,'world',p,p.world,choose,art.worlds.slice(art.firstQuiet).map((_,i)=>art.firstQuiet+i))
+      node(el,'h3','Další světy')
+      gallery(el,'world',p,p.world,choose,art.worlds.slice(0,art.firstQuiet).map((_,i)=>i))
     })
     world.className='portrait';preview(world,p.world,p)
+    backgroundTools(panel)
     const hero=button(panel,p.heroName||art.label(p.hero,p),()=>library('A'))
     hero.className='portrait';preview(hero,p.hero,p)
     field(panel,'Jméno hrdiny',p.heroName,v=>{remember();p.heroName=v;hero.lastChild.textContent=v||art.label(p.hero,p);save()})

@@ -14,7 +14,10 @@ function engine(){
       art.paint(bitmap.getContext('2d')).tile(t,0,0,g)
       cache.set(key,bitmap)
     }
+    const highlight=['A','C'].includes(art.role(t,g))
+    if(highlight){c.save();c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2}
     c.drawImage(cache.get(key),Math.round(x),Math.round(y))
+    if(highlight)c.restore()
   }
   function icon(el,t,g){
     const ctx=el.getContext('2d')
@@ -41,12 +44,13 @@ function engine(){
   background.height=512
   const sky=background.getContext('2d')
   sky.scale(2,2)
-  let lastWorld=-1,jumpUntil=0,fireOnce=false
+  let lastBackdrop,lastWorld=-1,jumpUntil=0,fireOnce=false
   function draw(data,board,editing=true,left=0,top=0,zoom=1){
     const stamp=[data.world,data.tint,data.mode,data.hero].join('/')
     if(stamp!==theme){icons.clear();theme=stamp}
-    if(lastWorld!==data.world){
-      art.paint(sky).landscape(data.world)
+    if(lastWorld!==data.world||lastBackdrop!==data.backdrop){
+      art.paint(sky).landscape(data.world,data.backdrop)
+      lastBackdrop=data.backdrop
       lastWorld=data.world
     }
     const {cols,rows}=viewport(data,zoom)
@@ -81,7 +85,10 @@ function engine(){
       }
       if(shield>ticks)c.globalAlpha=.6
       if(hero===g.hero&&tint===g.tint)sprite(hero,x-4,y-6,g)
-      else tile(hero,x-4,y-6,{...g,hero,tint})
+      else {
+        c.save();c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2
+        tile(hero,x-4,y-6,{...g,hero,tint});c.restore()
+      }
     }
     c.restore()
   }

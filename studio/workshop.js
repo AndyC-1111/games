@@ -39,7 +39,7 @@ function preview(parent,t,g){
   const el=document.createElement('canvas')
   if(typeof t==='number'){
     el.width=448;el.height=256;el.className='world'
-    art.paint(el.getContext('2d')).landscape(t)
+    art.paint(el.getContext('2d')).landscape(t,parent.classList.contains('portrait')?g.backdrop:{mode:'world',strength:g.backdrop?.strength??1})
   }else{
     el.width=el.height=64
     game.icon(el,t,g)

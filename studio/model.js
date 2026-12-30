@@ -283,6 +283,13 @@ function project(raw){
     p.gravities=raw.gravities.map(v=>{need(v===null||(between(v,400,1600)&&v%100===0));return v})
   }
   p.world=raw.world
+  if(raw.backdrop!==undefined){
+    const b=raw.backdrop
+    need(record(b)&&['world','color','paint'].includes(b.mode)&&between(b.strength,0,2))
+    need(typeof b.color==='string'&&/^#[a-f0-9]{6}$/i.test(b.color))
+    need(typeof b.pixels==='string'&&/^[.0-9a-f]{448}$/.test(b.pixels))
+    p.backdrop={mode:b.mode,color:b.color,pixels:b.pixels,strength:b.strength}
+  }
   const known=new Set([...preset,...p.art.map((_,i)=>'U'+i)])
   if(raw.version>=4){
     for(const t of [...known]){
