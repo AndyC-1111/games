@@ -600,15 +600,15 @@ function checkStart(from){
   if(error)alert(error)
   return !error
 }
-function mode(play,source=p){
+function mode(play,source=p,sample=false){
   pointer=null
   document.body.classList.toggle('playing',play)
   for(const el of [document.querySelector('header'),$('edit'),$('panel'),$('levels')])el.hidden=play
   $('hud').hidden=$('pad').hidden=!play
   if(play){
-    if(data.tour)data.tour=3
-    stopPreview();save();game.start(source,n);window.scrollTo(0,0)
-  }else{game.stop();render()}
+    if(!sample&&data.tour)data.tour=3
+    stopPreview();if(!sample)save();game.start(source,sample?0:n);window.scrollTo(0,0)
+  }else{game.stop();if(sample){if(p)draw()}else render()}
 }
 $('play').onclick=()=>{if(checkStart(n))mode(true)}
 $('back').onclick=()=>mode(false)
@@ -652,6 +652,26 @@ function showLibrary(){
     trash.append($('trashIcon').content.cloneNode(true))
   })
   if(!dialog.open)dialog.showModal()
+}
+// Ukázka je součástí offline dílny. Každé otevření dostane nezávislá data.
+function catSample(){
+  return project(JSON.parse($('catTemplate').textContent))
+}
+$('catCopy').onclick=()=>{
+  const item=catSample(),base=item.name
+  for(let i=2;data.items.some(v=>v.name===item.name);i++)item.name=base+' ('+i+')'
+  openGame(data.items.push(item)-1)
+}
+$('catPlay').onclick=()=>{
+  const item=catSample(),back=$('back'),previous=back.onclick
+  dialog.close()
+  document.body.classList.remove('empty')
+  const leave=titleScreen(game,item,()=>mode(true,item,true),()=>{
+    back.onclick=previous
+    mode(false,item,true)
+    showLibrary()
+  })
+  back.onclick=leave
 }
 $('library').onclick=showLibrary
 dialog.oncancel=e=>{if(!data.items.length)e.preventDefault()}
