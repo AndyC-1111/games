@@ -853,6 +853,7 @@ function publishing(){
   }
   action('👁 Náhled',()=>test(true))
   action('🎮 Otestovat od začátku',()=>test(false))
+  action('💌 Poslat mamince ke schválení',()=>{if(checkStart(0))familyBox(readyGame())}).className='gold'
   action('📦 Připravit k vydání',exportGame).className='gold'
   add('p','Stáhne se samostatná hra HTML. Na internet ji může dát maminka po vyzkoušení.')
   box.onclose=()=>box.remove()
@@ -880,6 +881,110 @@ ${gameSound.toString()}
 const player=(${engine.toString()})();
 (${titleScreen.toString()})(player,project,()=>player.start(project))</script></body></html>`,'html','text/html')
 }
-if(saved===null&&!warning)wizard(true)
+const familyHost='https://rodinna-herna.andrea-chalupska.workers.dev',studioId='games',deviceKey=key+'-device'
+async function familyRequest(path,token,body){
+  const headers={}
+  if(token)headers.Authorization='Bearer '+token
+  if(body)headers['Content-Type']='application/json'
+  const response=await fetch(familyHost+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify({...body,studio:studioId}):undefined,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const result=await response.json()
+  if(!response.ok)throw Error(result.error||'Zkus to znovu.')
+  return result
+}
+function familyBox(submission){
+  const box=document.createElement('dialog')
+  document.body.append(box)
+  box.onclose=()=>box.remove()
+  const add=(tag,title,action)=>{
+    const el=document.createElement(tag)
+    el.textContent=title
+    if(action)el.onclick=async()=>{
+      el.disabled=true
+      try{await action()}catch(e){status.textContent=e instanceof TypeError?'Zkontroluj připojení k internetu.':e.message}
+      finally{el.disabled=false}
+    }
+    box.append(el)
+    return el
+  }
+  const status=add('p','')
+  status.setAttribute('role','status')
+  async function renderInbox(){
+    const token=localStorage.getItem(deviceKey)
+    box.replaceChildren()
+    add('button','✕ Zavřít',()=>box.close())
+    add('h2','💌 Rodinná schránka')
+    box.append(status)
+    if(!token){
+      add('p','Popros maminku o kód pro tuto dílnu. Stačí ho zadat jednou.')
+      const input=add('input','')
+      input.placeholder='Kód z rodičovské schránky'
+      input.autocomplete='off';input.maxLength=20
+      add('button','Připojit tablet',async()=>{
+        const code=input.value.replace(/\s/g,'').toLowerCase()
+        if(!/^[a-f0-9]{16}$/.test(code))throw Error('Zkontroluj kód od maminky.')
+        const paired=await familyRequest('/pair',code,{})
+        localStorage.setItem(deviceKey,paired.key)
+        status.textContent='Připojeno.'
+        await renderInbox()
+      })
+      return
+    }
+    if(submission){
+      add('h3',submission.name+' · v'+submission.edition.number)
+      add('p','Maminka dostane kopii hry. Zkontroluj, že v ní nejsou osobní údaje. Na internetu se objeví až po schválení.')
+      add('button','💌 Odeslat mamince',async()=>{
+        await familyRequest('/send',token,{game:submission})
+        submission=null
+        status.textContent='Odesláno! Můžeš dál tvořit.'
+        await renderInbox()
+      }).className='gold'
+    }
+    add('button','Znovu spárovat',async()=>{
+      if(confirm('Zapomenout přístup na tomto zařízení? Hry tu zůstanou.')){
+        localStorage.removeItem(deviceKey);status.textContent='';await renderInbox()
+      }
+    })
+    if(submission)return
+    const rows=await familyRequest('/mine',token,{})
+    if(!rows.length)add('p','Zatím tu nic není. V části Vydání hry můžeš poslat první hru.')
+    for(const row of rows){
+      add('h3',row.title+' · v'+row.version)
+      add('p',new Date(row.created).toLocaleString('cs')+' · '+({pending:'Čeká na schválení',returned:'Vráceno k úpravě',live:'Publikováno'})[row.state])
+      if(row.state==='live')add('a','▶ Hrát').href=location.pathname+'#hra='+row.id
+      add('button','Otevřít jako novou kopii',async()=>{
+        if(warning)throw Error('Nejdřív zkontroluj ukládání v dílně.')
+        const item=project(await familyRequest('/restore',token,{id:row.id}))
+        item.name=(item.name.slice(0,31)+' – kopie')
+        box.close();openGame(data.items.push(item)-1)
+      })
+    }
+  }
+  box.showModal()
+  renderInbox().catch(()=>status.textContent='Spojení se nezdařilo. Zkontroluj internet a spárování.')
+}
+$('family').onclick=()=>familyBox(null)
+async function sharedGame(params){
+  const id=params.get('hra'),preview=params.get('nahled')
+  if(preview)history.replaceState(null,'',location.pathname+'#hra='+id)
+  document.body.classList.add('playing')
+  for(const el of [document.querySelector('header'),$('edit'),$('panel'),$('levels'),$('back')])el.hidden=true
+  try{
+    if(!/^[a-f0-9]{32}$/.test(id))throw Error()
+    const source=project(await familyRequest('/play?id='+id,preview))
+    if(!source.edition||playable(source,0))throw Error()
+    document.title=source.name
+    $('hud').hidden=$('pad').hidden=false
+    titleScreen(game,source,()=>game.start(source))
+  }catch{
+    const box=document.createElement('dialog')
+    box.textContent='Hra není dostupná. Zkontroluj internet nebo požádej o nový odkaz. '
+    const link=document.createElement('a');link.href=familyHost;link.textContent='Do herny'
+    box.append(link);document.body.append(box);box.showModal()
+  }
+}
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#hra='))location.reload()})
+const shareParams=new URLSearchParams(location.hash.slice(1))
+if(shareParams.has('hra'))sharedGame(shareParams)
+else if(saved===null&&!warning)wizard(true)
 else if(!data.items.length)showLibrary()
 else {home();render()}
