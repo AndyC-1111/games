@@ -195,6 +195,8 @@ def export(browser, errors, folder, mode):
     offline.on("pageerror", lambda e: errors.append(str(e)))
     offline.on("request", lambda r: errors.append(r.url))
     offline.set_content((folder / "export").read_text())
+    assert "Tvůj úkol" in offline.locator(".premiere").inner_text()
+    offline.locator(".premiere .gold").click()
     expect(offline.locator("#score")).to_contain_text("Úroveň 1")
     assert offline.locator("#fire").is_visible() == (mode == "right")
     assert offline.locator("#down").is_visible() == (mode != "platform")

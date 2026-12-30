@@ -136,6 +136,8 @@ with sync_playwright() as pw, TemporaryDirectory() as work:
     game.on("pageerror", lambda e: errors.append(str(e)))
     game.on("console", lambda m: csp.append(m.text) if "Content Security Policy" in m.text else None)
     game.goto(exported.as_uri())
+    assert "Tvůj úkol" in game.locator(".premiere").inner_text()
+    game.locator(".premiere .gold").click()
     game.tap("#again")
     game.wait_for_function("()=>audioElements.some(a=>a.loop&&!a.paused&&a.currentTime>0)")
     collect(game)

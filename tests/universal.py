@@ -151,6 +151,8 @@ def examples(page, browser, folder, errors):
         offline.on("request", lambda r: errors.append(r.url))
         offline.evaluate(clock)
         offline.set_content(out.read_text())
+        assert "Tvůj úkol" in offline.locator(".premiere").inner_text()
+        offline.locator(".premiere .gold").click()
         assert offline.evaluate("typeof wizard==='undefined' && typeof advance==='function'")
         if mode == "right":
             assert offline.evaluate("project.playerShot.control==='off' && project.enemyShot.control==='off'")

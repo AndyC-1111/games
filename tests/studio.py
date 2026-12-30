@@ -64,6 +64,8 @@ def verify(page, folder):
             page.context.set_offline(True)
             page.goto("about:blank")
             page.set_content((folder / "export").read_text(encoding="utf-8"))
+            assert "Tvůj úkol" in page.locator(".premiere").inner_text()
+            page.locator(".premiere .gold").click()
         assert not page.evaluate("window.bad")
         assert page.evaluate("""() => {
           const ctx=document.querySelector('article canvas').getContext('2d')
