@@ -98,6 +98,22 @@
   d.rules.stomp='remove';d.rules.clear='win';d.bonus.stomp='points'
   play(d);run(900)
   check(score('Výhra')&&score('Body 1')&&score('♥ 3'),'skok na hlavu')
+  // Šipka dolů má v plošinovce vlastní funkci. Přirozený skok zůstává stejný.
+  d=demo('platform')
+  d.maps[0].fill('.');d.maps[0][6*14+1]='S'
+  for(let col=0;col<14;col++)d.maps[0][7*14+col]='P'
+  play(d);run(500)
+  const floor=hero[1]
+  run(150,up)
+  check(hero[1]<floor-20,'šipka nahoru skočí')
+  run(200)
+  const natural=hero[1]
+  play(d);run(500);run(150,up);run(200,down)
+  check(hero[1]>natural+20,'šipka dolů zkrátí skok')
+  run(500,down)
+  check(hero[1]===floor,'šipka dolů neprojde podlahou')
+  run(150,up,right)
+  check(hero[1]<floor-20&&hero[0]>32,'skok a směr současně')
   d=arena();d.rules.E='bounce'
   play(d);run(700,right);run(160)
   check(hero[0]<120,'odraz')

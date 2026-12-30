@@ -235,14 +235,47 @@ def export(browser, errors, folder, mode):
     offline.locator(".premiere .gold").click()
     expect(offline.locator("#score")).to_contain_text("Úroveň 1")
     assert offline.locator("#fire").is_visible() == (mode == "right")
-    assert offline.locator("#down").is_visible() == (mode != "platform")
+    assert offline.locator("#down").is_visible()
+    assert offline.locator("#up").inner_text() == "▲"
+    assert offline.locator("#down").get_attribute("aria-label") == ("Rychle dolů" if mode == "platform" else "Dolů")
+    if mode == "platform":
+        offline.set_viewport_size(dict(width=1024, height=600))
+        offline.evaluate("""() => {
+          const ctx=document.querySelector('article canvas').getContext('2d')
+          const draw=ctx.drawImage.bind(ctx)
+          ctx.drawImage=(bitmap,...args)=>{
+            if(bitmap.width===32)window.heroPosition=args.slice(0,2)
+            draw(bitmap,...args)
+          }
+        }""")
+        offline.wait_for_timeout(350)
+        start_x, start_y = offline.evaluate("heroPosition")
+        dev = offline.context.new_cdp_session(offline)
+        touch(dev, "Start", point(offline, '[data-key="ArrowRight"]'), point(offline, "#up"))
+        try:
+            offline.wait_for_function("([x,y])=>heroPosition[0]>x+10&&heroPosition[1]<y-20",
+                                      arg=[start_x,start_y], timeout=3000)
+        finally:
+            touch(dev, "End")
+        jump_y = offline.evaluate("heroPosition[1]")
+        touch(dev, "Start", point(offline, "#down"))
+        try:
+            offline.wait_for_function("y=>heroPosition[1]>y+15", arg=jump_y, timeout=3000)
+        finally:
+            touch(dev, "End")
+        offline.wait_for_timeout(350)
+        assert offline.evaluate("heroPosition[1]") == start_y
+        offline.tap("#again")
+        offline.wait_for_timeout(150)
     for w, h in [(320, 568), (568, 320), (800, 480), (768, 1024), (1366, 768)]:
         offline.set_viewport_size(dict(width=w, height=h))
         right = offline.locator('[data-key="ArrowRight"]').bounding_box()
         left = offline.locator('[data-key="ArrowLeft"]').bounding_box()
         assert right["x"] > left["x"] and right["x"] + right["width"]/2 > w/2
-        if mode == "platform" and h > 500:
-            assert offline.locator("#up").bounding_box()["x"] < left["x"]
+        if h > 500:
+            down = offline.locator("#down").bounding_box()
+            up = offline.locator("#up").bounding_box()
+            assert left["x"] < down["x"] < up["x"] < right["x"]
         assert offline.evaluate("""() => [...document.querySelectorAll('button:not([hidden]),canvas')].every(e=>{
           const r=e.getBoundingClientRect()
           return r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1

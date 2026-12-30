@@ -461,7 +461,7 @@ function render(){
       input.onchange=()=>{remember();p[k]=+input.value;if(k==='lives')p.maxLives=Math.max(p.maxLives,p.lives);save()}
     }
     if(p.mode==='platform'){
-      panel.append('Silnější gravitace tě rychleji stáhne dolů.')
+      panel.append('Šipkou nahoru skočíš, šipkou dolů rychleji přistaneš. Silnější gravitace tě také rychleji stáhne dolů.')
       menu(panel,'Gravitace jen tady',[[null,'Jako ve hře'],...[400,700,900,1200,1600].map(v=>[v,String(v)])],p.gravities[n]??null,v=>{
         remember()
         while(p.gravities.length<=n)p.gravities.push(null)
@@ -860,7 +860,7 @@ function titleScreen(player,g,run,exit){
     add('h3','🎯 Tvůj úkol')
     add('p',info.goal)
     add('h3','🎮 Ovládání')
-    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+' Na tabletu použij tlačítka na obrazovce.')
+    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník, rychlejší přistání ↓.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+' Na tabletu použij tlačítka na obrazovce.')
     add('button','▶ Hrát',play).className='gold'
     if(info.music!=='off'){
       music=new Audio(AUDIO_ASSETS[info.music]);music.loop=true;music.volume=g.audio.musicVolume/100
