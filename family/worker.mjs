@@ -13,10 +13,11 @@ export default {async fetch(req,env){
  if(from&&from!==origin&&from!==url.origin)return deny()
  if(from===origin)Object.assign(headers,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'})
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
- if(req.method==='GET'&&['/','/rodic','/app.js'].includes(path)){
-  const js=path==='/app.js'
-  headers['Content-Type']=(js?'text/javascript':'text/html')+'; charset=utf-8'
-  return new Response(js?'('+portal.toString()+')()':html,{headers})
+ if(req.method==='GET'&&['/','/rodic','/rodic/'].includes(path)){
+  const nonce=uid()
+  headers['Content-Type']='text/html; charset=utf-8'
+  headers['Content-Security-Policy']=headers['Content-Security-Policy'].replace("script-src 'self'", "script-src 'nonce-"+nonce+"'")
+  return new Response(html.replace('SCRIPT_HERE',()=>'<script nonce="'+nonce+'">('+portal.toString()+')()</script>'),{headers})
  }
  if(!env.DB||!env.ADMIN||env.ADMIN.length<24)return reply({error:'Chybí DB nebo rodičovský klíč ADMIN.'},503)
  const token=(req.headers.get('Authorization')||'').replace(/^Bearer /,'')
@@ -100,9 +101,9 @@ export default {async fetch(req,env){
 }}
 const html=`<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rodinná herna</title>
 <style>body{background:#11152e;color:#f6f7ff;font:17px/1.55 system-ui;max-width:840px;margin:auto;padding:24px}article{background:#24294c;border:1px solid #474f82;border-radius:20px;padding:18px;margin:16px 0;overflow-wrap:anywhere}button,input,a{display:inline-block;padding:12px;margin:5px;border:0;border-radius:12px;background:#414982;color:white;font:inherit;cursor:pointer}a,button:first-of-type{color:#171633;background:#ffd772;font-weight:bold;text-decoration:none}p{white-space:pre-wrap;overflow-wrap:anywhere;color:#bde9ff}h1{line-height:1.15}</style>
-<h1></h1><nav></nav><p role="status"></p><main></main><script src="/app.js"></script></html>`
+<h1></h1><nav></nav><p role="status"></p><main></main>SCRIPT_HERE</html>`
 function portal(){
- const parent=location.pathname==='/rodic',main=document.querySelector('main'),nav=document.querySelector('nav'),msg=document.querySelector('p')
+ const parent=location.pathname.startsWith('/rodic'),main=document.querySelector('main'),nav=document.querySelector('nav'),msg=document.querySelector('p')
  document.querySelector('h1').textContent=parent?'Schránka pro maminku':'🎮 Rodinná herna'
  let token=''
  function add(root,tag,label,fn){
