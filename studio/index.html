@@ -6,7 +6,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/dilna-192.png">
 <meta name="theme-color" content="#302352">
-<title>Herní dílna 2.4.0</title>
+<title>Herní dílna 2.4.1</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -147,6 +147,12 @@ dialog{padding:10px}
 #pad #up{white-space:nowrap}
 #pad:not(.free) #up{flex:1.55;font-size:16px}
 #pad #fire{flex:1.6;background:#79efd2;color:#132039;font-size:16px}
+@media(min-height:501px){
+  #pad [data-key="ArrowRight"]{order:4}
+  #pad:not(.free) [data-key="ArrowLeft"]{order:3}
+  #pad.free #fire{order:1}
+  #pad.free #up{order:2}
+}
 #pad button:active{outline:2px solid white}
 @media(max-width:400px){
   #pad{gap:4px}
@@ -170,9 +176,9 @@ dialog{padding:10px}
 .premiere canvas{display:block;width:auto;height:auto;max-width:100%;margin:10px auto;border-radius:16px;image-rendering:pixelated}
 .premiere button,.publish button{min-height:44px}
 </style>
-<link rel="stylesheet" href="./tablet.css?v=2.4.0">
+<link rel="stylesheet" href="./tablet.css?v=2.4.1">
 <main>
-<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna 2.4.0</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
+<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna 2.4.1</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
 <section id="edit">
 <nav><input id="name" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
 <nav id="tabs"></nav>
@@ -247,16 +253,16 @@ dialog{padding:10px}
 <dialog id="sheet"></dialog>
 <dialog id="painter"></dialog>
 </main>
-<script src="art.js?v=2.4.0"></script>
-<script src="model.js?v=2.4.0"></script>
-<script src="audio-assets.js?v=2.4.0"></script>
-<script src="audio-assets-2.js?v=2.4.0"></script>
-<script src="audio-assets-3.js?v=2.4.0"></script>
-<script src="audio.js?v=2.4.0"></script>
-<script src="game.js?v=2.4.0"></script>
-<script src="ideas.js?v=2.4.0"></script>
-<script src="workshop.js?v=2.4.0"></script>
-<script src="tools.js?v=2.4.0"></script>
-<script src="editor.js?v=2.4.0"></script>
-<script src="tablet.js?v=2.4.0"></script>
+<script src="art.js?v=2.4.1"></script>
+<script src="model.js?v=2.4.1"></script>
+<script src="audio-assets.js?v=2.4.1"></script>
+<script src="audio-assets-2.js?v=2.4.1"></script>
+<script src="audio-assets-3.js?v=2.4.1"></script>
+<script src="audio.js?v=2.4.1"></script>
+<script src="game.js?v=2.4.1"></script>
+<script src="ideas.js?v=2.4.1"></script>
+<script src="workshop.js?v=2.4.1"></script>
+<script src="tools.js?v=2.4.1"></script>
+<script src="editor.js?v=2.4.1"></script>
+<script src="tablet.js?v=2.4.1"></script>
 </html>

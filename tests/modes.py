@@ -221,6 +221,11 @@ def export(browser, errors, folder, mode):
     assert offline.locator("#down").is_visible() == (mode != "platform")
     for w, h in [(320, 568), (568, 320), (800, 480), (768, 1024), (1366, 768)]:
         offline.set_viewport_size(dict(width=w, height=h))
+        right = offline.locator('[data-key="ArrowRight"]').bounding_box()
+        left = offline.locator('[data-key="ArrowLeft"]').bounding_box()
+        assert right["x"] > left["x"] and right["x"] + right["width"]/2 > w/2
+        if mode == "platform" and h > 500:
+            assert offline.locator("#up").bounding_box()["x"] < left["x"]
         assert offline.evaluate("""() => [...document.querySelectorAll('button:not([hidden]),canvas')].every(e=>{
           const r=e.getBoundingClientRect()
           return r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1
