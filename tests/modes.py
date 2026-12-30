@@ -27,6 +27,25 @@ def open_page(browser, errors):
     return page
 
 
+def samples(browser, errors):
+    page = open_page(browser, errors)
+    page.get_by_text("Přeskočit", exact=True).tap()
+    for prefix, mode, levels in [("cat", "top", 5), ("octo", "up", 4), ("ghost", "platform", 5)]:
+        before = page.evaluate("data.items")
+        page.tap("#library")
+        page.tap("#" + prefix + "Play")
+        page.tap(".premiere .gold")
+        expect(page.locator("#score")).to_contain_text("Úroveň 1")
+        page.tap("#back")
+        assert page.evaluate("data.items") == before
+        page.tap("#" + prefix + "Copy")
+        expect(page.locator("#level option")).to_have_count(levels)
+        assert page.evaluate("p.mode") == mode
+        assert page.evaluate("data.items.slice(0,-1)") == before
+        assert page.evaluate("data.items.length") == len(before) + 1
+    page.close()
+
+
 def test_engine(browser, errors):
     page = open_page(browser, errors)
     page.get_by_text("Přeskočit", exact=True).tap()
@@ -188,7 +207,7 @@ def export(browser, errors, folder, mode):
     backup = (folder / "download").read_bytes()
     assert json.loads(backup) == before
     page.set_input_files("#file", dict(name="hra.json", mimeType="application/json", buffer=backup))
-    page.wait_for_function("data.items.length === 2")
+    expect(page.locator("#upload")).to_be_hidden()
     assert page.evaluate("data.items.length") == 2 and page.evaluate("p") == before
     page.close()
     offline = browser.new_page(offline=True, viewport=dict(width=640, height=360), has_touch=True, is_mobile=True)
@@ -218,6 +237,7 @@ def export(browser, errors, folder, mode):
 with sync_playwright() as pw, TemporaryDirectory() as work:
     browser = pw.chromium.launch(executable_path=which("chromium"))
     errors = []
+    samples(browser, errors)
     test_engine(browser, errors)
     migration(browser, errors)
     for mode in ["right", "up", "top", "platform"]:
