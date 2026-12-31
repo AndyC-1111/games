@@ -82,20 +82,31 @@ const movements={still:'Stojí',route:'Hlídá řadu',sway:'Ze strany na stranu'
 function readExtras(raw,p,known){
   need(['next','win'].includes(raw.goalAction))
   p.goalAction=raw.goalAction;p.goals=validGoals(p,raw.goals)
-  need(record(raw.foes))
-  for(const [t,f] of Object.entries(raw.foes)){
-    need(known.has(t)&&art.role(t,p)==='E'&&record(f))
-    need(typeof f.move==='string'&&Object.hasOwn(movements,f.move)&&[30,60,90,120].includes(f.speed))
-    need(between(f.lives,1,99)&&between(f.reward,0,999)&&between(f.power,1,3)&&between(f.wave,1,9))
-    need(typeof f.fire==='boolean'&&typeof f.boss==='boolean')
-    const {move,speed,lives,reward,fire,power,boss,wave}=f
-    p.foes[t]={move,speed,lives,reward,fire,power,boss,wave}
+  p.foes=readFoes(raw.foes,p,known)
+  if(raw.foeLevels!==undefined){
+    need(Array.isArray(raw.foeLevels)&&raw.foeLevels.length<=raw.maps.length)
+    p.foeLevels=raw.foeLevels.map(f=>f===null?null:readFoes(f,p,known))
   }
   for(const k of ['stars','recent']){
     need(Array.isArray(raw[k])&&raw[k].length<=(k==='stars'?256:12))
     need(raw[k].every(t=>known.has(t)&&t===art.look(t)))
     p[k]=[...new Set(raw[k])]
   }
+}
+function readFoes(raw,p,known){
+  need(record(raw)&&Object.keys(raw).length<=256)
+  const foes={}
+  for(const [t,f] of Object.entries(raw)){
+    need(known.has(t)&&art.role(t,p)==='E'&&record(f))
+    need(typeof f.move==='string'&&Object.hasOwn(movements,f.move)&&[30,60,90,120].includes(f.speed))
+    need(between(f.lives,1,99)&&between(f.reward,0,999)&&between(f.power,1,3)&&between(f.wave,1,9))
+    need(typeof f.fire==='boolean'&&typeof f.boss==='boolean')
+    const {move,speed,lives,reward,fire,power,boss,wave}=f
+    const interval=f.interval
+    need(interval===undefined||[250,500,1000,2000].includes(interval))
+    foes[t]={move,speed,lives,reward,fire,power,boss,wave,...(interval===undefined?{}:{interval})}
+  }
+  return foes
 }
 const enemyEvents={
   E:'se dotknu nepřítele',stomp:'skočím nepříteli na hlavu',hit:'trefím nepřítele střelou',
@@ -257,7 +268,8 @@ function suggestedGoal(p){
   if(Object.keys(q).length)return Object.keys(tasks).filter(k=>q[k]).map(k=>tasks[k]).join('. ')+'.'
   const ways={complete:tasks.loot,score:'Získej '+p.threshold+' bodů',time:'Vydrž '+p.timer+' s',clear:tasks.all,defeat:'Poraz nepřítele',C:'Seber poklad',E:'Dotkni se nepřítele',F:tasks.finish}
   const options=Object.keys(ways).filter(k=>['win','next'].includes(r[k])&&(k!=='time'||p.timer))
-  if(p.all&&options.includes('F'))ways.F=tasks.loot+' a dojdi do cíle'
+  if(p.requiredTreasure){ways.complete='Seber všechny předměty: '+art.label(p.requiredTreasure,p);if(p.all&&options.includes('F'))ways.F=ways.complete+' a dojdi do cíle'}
+  else if(p.all&&options.includes('F'))ways.F=tasks.loot+' a dojdi do cíle'
   const unlock=Object.keys(ways).filter(k=>r[k]==='open').map(k=>ways[k])
   return (unlock.length?'Odemkni cíl. '+unlock.join(' nebo ')+'. ':'')+(options.map(k=>ways[k]).join(' / ')||'Prozkoumej svět')+'.'
 }
@@ -333,6 +345,10 @@ function project(raw){
   else {
     p.maxLives=99;p.treasures={};p.audio.track='off';p.audio.effectsVolume=0
   }
+  if(raw.requiredTreasure!==undefined){
+    need(typeof raw.requiredTreasure==='string'&&known.has(raw.requiredTreasure)&&art.role(raw.requiredTreasure,p)==='C')
+    p.requiredTreasure=raw.requiredTreasure
+  }
   if(raw.rewardCounters!==undefined){
     const counters=raw.rewardCounters
     need(Array.isArray(counters)&&counters.length<=4&&new Set(counters).size===counters.length)
@@ -399,9 +415,11 @@ function publication(p){
   const playerShot=visible(p.playerShot,false),enemyShot=visible(p.enemyShot,true)
   const foes={}
   for(const m of p.maps)for(const t of m)if(p.foes[t])foes[include(t)]=p.foes[t]
+  const foeLevels=p.foeLevels?.map((row,i)=>row===null?null:Object.fromEntries(Object.entries(row).filter(([t])=>p.maps[i].includes(t)).map(([t,f])=>[include(t),f])))
   const treasures={}
   for(const m of p.maps)for(const t of m)if(p.treasures[t])treasures[include(t)]=p.treasures[t]
   const shop={enabled:p.shop.enabled,items:p.shop.enabled?p.shop.items.map(o=>o.kind==='skin'?{...o,image:include(o.image)}:{...o}):[]}
   const counters=p.rewardCounters?.map(t=>t==='all'?'all':include(t))
-  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,treasures,shop,...(counters?{rewardCounters:counters}:{}),recent:[],stars:[]}
+  const requiredTreasure=p.requiredTreasure?include(p.requiredTreasure):undefined
+  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,treasures,shop,...(foeLevels?{foeLevels}:{}),...(requiredTreasure?{requiredTreasure}:{}),...(counters?{rewardCounters:counters}:{}),recent:[],stars:[]}
 }

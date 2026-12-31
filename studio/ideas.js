@@ -143,6 +143,6 @@ function goalWarning(g,m){
   if(q.finish&&!roles.includes('F'))return 'Přidej cíl.'
   if(Math.max(q.loot||0,q.items||0)>roles.filter(t=>t==='C').length)return 'Přidej další poklady.'
   if(Math.max(q.all||0,q.kills||0)>roles.filter(t=>t==='E').length)return 'Přidej další nepřátele.'
-  if(q.boss&&!m.some(t=>g.foes[t]?.boss))return 'Označ nepřítele jako bosse.'
+  if(q.boss&&!m.some(t=>(g.foeLevels?.[g.maps.indexOf(m)]?.[t]||g.foes[t])?.boss))return 'Označ nepřítele jako bosse.'
   return ''
 }
