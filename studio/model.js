@@ -124,7 +124,7 @@ const rewardFields=[['points','Body',9999],['coins','Mince',9999],['lives','Živ
 const defaultTreasureRewards=()=>Object.fromEntries(art.treasures.map((id,i)=>[
   id,{points:[1,5,10,15,20,25,35,100,50,60,80,150][i],coins:[1,3,5,10,15,20,30,100,40,50,75,150][i],lives:[0,0,0,0,0,0,0,1,0,0,1,2][i]}
 ]))
-const defaultShop=()=>({enabled:false,items:[
+const legacyShop=()=>({enabled:false,items:[
   {kind:'skin',image:art.shopHeroes[0],price:20,name:'Ponožkový ninja'},
   {kind:'skin',image:art.shopHeroes[1],price:35,name:'Banánový rytíř'},
   {kind:'skin',image:art.shopHeroes[5],price:45,name:'Robot v trenkách'},
@@ -133,6 +133,25 @@ const defaultShop=()=>({enabled:false,items:[
   {kind:'jump',price:30,name:'Žabí tenisky'},
   {kind:'shield',price:20,name:'Bublinková helma'},
   {kind:'life',price:50,name:'Nouzový hambáč'}
+]})
+const isLegacyShop=items=>{
+  const signature=xs=>JSON.stringify(xs.map(o=>[o.kind,o.price,o.image||'',o.tint||0,o.name||'',o.amount||0,o.seconds||0]))
+  return signature(items)===signature(legacyShop().items)
+}
+const SHOP_LIMIT=16
+const defaultShop=()=>({enabled:false,items:[
+  {kind:'life',price:5,name:'Nouzový hambáč',amount:1},
+  {kind:'life',price:13,name:'Pizza první pomoci',amount:3},
+  {kind:'life',price:20,name:'Mega svačina',amount:5},
+  {kind:'shield',price:8,name:'Bublinková helma',seconds:5},
+  {kind:'shield',price:15,name:'Brnění z alobalu',seconds:10},
+  {kind:'speed',price:12,name:'Turbo ponožky'},
+  {kind:'jump',price:15,name:'Žabí tenisky'},
+  {kind:'skin',image:art.shopHeroes[0],price:10,name:'Ponožkový ninja'},
+  {kind:'skin',image:art.shopHeroes[1],price:18,name:'Banánový rytíř'},
+  {kind:'skin',image:art.shopHeroes[2],price:25,name:'Kuře v helmě'},
+  {kind:'skin',image:art.shopHeroes[5],price:35,name:'Robot v trenkách'},
+  {kind:'tint',tint:12,price:7,name:'Žvýkačkový nátěr'}
 ]})
 function fresh(){
   const rules=Object.fromEntries(Object.keys(events).map(k=>[k,choices[k][0]]))
@@ -331,12 +350,14 @@ function readEconomy(raw,p,known){
   need(record(a)&&musicChoices.some(([id])=>id===a.track)&&between(a.musicVolume,0,100)&&between(a.effectsVolume,0,100))
   need(Array.isArray(a.levels)&&a.levels.length<=p.maps.length&&a.levels.every(t=>t===null||musicChoices.some(([id])=>id===t)))
   p.audio={track:a.track,musicVolume:a.musicVolume,effectsVolume:a.effectsVolume,levels:a.levels.slice()}
-  need(record(raw.shop)&&typeof raw.shop.enabled==='boolean'&&Array.isArray(raw.shop.items)&&raw.shop.items.length<=12)
+  need(record(raw.shop)&&typeof raw.shop.enabled==='boolean'&&Array.isArray(raw.shop.items)&&raw.shop.items.length<=SHOP_LIMIT)
   p.shop={enabled:raw.shop.enabled,items:raw.shop.items.map(o=>{
     need(record(o)&&['life','skin','tint','speed','jump','shield'].includes(o.kind)&&between(o.price,1,9999))
     need(o.name===undefined||short(o.name));const item={kind:o.kind,price:o.price,name:o.name||''}
     if(o.kind==='skin'){need(known.has(o.image)&&art.role(o.image,p)==='A');item.image=o.image}
     if(o.kind==='tint'){need(between(o.tint,1,15));item.tint=o.tint}
+    if(o.kind==='life'&&o.amount!==undefined){need(between(o.amount,1,5));item.amount=o.amount}
+    if(o.kind==='shield'&&o.seconds!==undefined){need(between(o.seconds,5,15));item.seconds=o.seconds}
     return item
   })}
 }

@@ -113,6 +113,80 @@ def build(page):
     print("Průvodce, různé funkce UFO, boss, oblíbené, změna měřítka a kopírování prošly.", flush=True)
 
 
+def level_tools(page):
+    page.get_by_text("Přeskočit", exact=True).tap()
+    page.evaluate("""() => {
+      const g=fresh();g.mode='top';g.maps=Array.from({length:3},()=>Array(112).fill('.'))
+      g.maps[0][15]='S';g.maps[0][26]='F1';g.maps[0][30]='P';g.maps[0][33]='H'
+      g.maps[1][15]='S';g.maps[1][25]='F1';g.maps[1][30]='P';g.maps[1][31]='D';g.maps[1][32]='C';g.maps[1][33]='E';g.maps[1][34]='H'
+      g.maps[2][15]='S';g.maps[2][26]='F1';g.maps[2][30]='P1'
+      g.gravities=[400,700,1200]
+      g.audio.levels=['arcade','space','ice'];
+      data.items.push(project(g));openGame(data.items.length-1)
+    }""")
+    before=page.evaluate("p")
+    page.tap("#add")
+    page.select_option("#levelSource","1")
+    page.tap("#duplicateLevel")
+    assert page.evaluate("p.maps[3]") == before["maps"][1]
+    assert page.evaluate("p.maps[3]!==p.maps[1]&&p.gravities[3]===700")
+    assert page.evaluate("p.audio.levels[3]==='space'")
+    page.tap("#add")
+    page.select_option("#levelSource","1")
+    page.tap("#structureLevel")
+    assert page.evaluate("p.maps[4][30]==='P'&&p.maps[4][31]==='D'&&p.maps[4].slice(32,35).every(t=>t==='.')")
+    page.on("dialog", lambda d: d.accept())
+    page.tap("#add")
+    page.tap("#deleteLevel")
+    assert page.evaluate("p.maps.length===4")
+    page.select_option("#level","1")
+    page.tap("#add")
+    page.tap("#deleteLevel")
+    assert page.evaluate("p.maps.length===3&&p.gravities.join(',')==='400,1200,700'")
+    assert page.evaluate("p.audio.levels.join(',')==='arcade,ice,space'")
+    page.tap("#undo")
+    assert page.evaluate("p.maps.length===4&&p.gravities[1]===700")
+    page.tap("#add")
+    page.tap("#mazeBorder")
+    assert page.evaluate("p.maps[4].slice(0,14).every(t=>art.role(t,p)==='P')&&p.maps[4][15]==='S'&&p.maps[4][96]==='F1'")
+    page.select_option("#level","0")
+    page.tap("#quickCopy")
+    expect(page.locator("#coords")).to_contain_text("1/3")
+    def tap(x,y):
+        r=page.locator("article canvas").bounding_box()
+        page.touchscreen.tap(r["x"]+(x+.5)*r["width"]/14,r["y"]+(y+.5)*r["height"]/8)
+    tap(2,2)
+    expect(page.locator("#coords")).to_contain_text("2/3")
+    tap(3,2)
+    expect(page.locator("#coords")).to_contain_text("3/3")
+    tap(4,2)
+    assert page.evaluate("p.maps[0][32]==='P'&&p.maps[0][33]==='H'")
+    page.get_by_role("button",name="☐ Přepsat i obsazená pole",exact=True).tap()
+    tap(4,2)
+    assert page.evaluate("p.maps[0][33]==='.'")
+    tap(1,1) # Start se ani v režimu přepisu nezmění.
+    assert page.evaluate("p.maps[0][15]==='S'")
+    page.get_by_role("button",name="✓ Hotovo / stavět",exact=True).tap()
+    page.tap("#undo")
+    assert page.evaluate("p.maps[0][15]==='S'")
+    expect(page.locator("#status")).to_have_text("✓ Uloženo")
+    saved=page.evaluate("p")
+    page.reload()
+    assert page.evaluate("p")==saved
+    page.evaluate("""() => {
+      p.shop={enabled:true,items:[{kind:'skin',price:20,name:'Stejný 1',image:art.shopHeroes[0]},{kind:'skin',price:10,name:'Stejný 2',image:art.shopHeroes[0]}]}
+      openTab(6)
+    }""")
+    page.get_by_role("button",name="Sjednotit stejné převleky",exact=True).tap()
+    assert page.evaluate("p.shop.items.length===1&&p.shop.items[0].price===10")
+    page.tap("#shopExtend")
+    assert page.evaluate("p.shop.items.length>=11&&p.shop.items[0].name==='Stejný 2'")
+    page.tap("#shopPreset")
+    assert page.evaluate("p.shop.items.length===12&&p.shop.items.filter(o=>o.kind==='life').map(o=>o.amount).join(',')==='1,3,5'")
+    page.get_by_role("button",name="＋ Přidat nabídku",exact=True).tap()
+    assert page.evaluate("p.shop.items.length===13&&new Set(p.shop.items.filter(o=>o.kind==='skin').map(o=>o.image)).size===5")
+    print("Nové úrovně, zdi, kopírování s přepisem, smazání, Zpět a uložení prošly.",flush=True)
+
 def examples(page, browser, folder, errors):
     # Reálné stažení exportu. Načítá se v novém prohlížeči bez sítě a bez skriptů dílny.
     for mode in ["platform", "up", "right", "top"]:
@@ -205,6 +279,9 @@ with sync_playwright() as pw, TemporaryDirectory() as work:
     tab = editor(browser, errors)
     tab.get_by_text("Přeskočit", exact=True).tap()
     examples(tab, browser, Path(work), errors)
+    tab.close()
+    tab = editor(browser, errors)
+    level_tools(tab)
     tab.close()
     tab = editor(browser, errors)
     build(tab)
