@@ -6,7 +6,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/dilna-192.png">
 <meta name="theme-color" content="#302352">
-<title>Herní dílna 2.6.0</title>
+<title>Herní dílna 2.6.1</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -208,10 +208,21 @@ dialog{padding:10px}
   .shop-footer button{font-size:14px}
 }
 
+
+#treasure-hud{display:flex;flex:0 0 100%;min-width:0;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding:2px 0 3px;scrollbar-width:thin}
+.reward-count,.counter-example{border:1px solid #6c6b94;border-radius:9px;background:#303453;color:#ffe18a;padding:5px 9px;font-weight:800;font-size:13px;line-height:1.2}
+.reward-count.complete{color:#8cf4db;border-color:#78cdbd}
+.playing main:has(#treasure-hud:not([hidden])){max-width:min(1000px,calc((100dvh - 224px)*1.75))}
+@media(max-height:500px){
+  .playing main:has(#treasure-hud:not([hidden])){max-width:96%}
+  .playing article:has(#treasure-hud:not([hidden]))>canvas{max-height:calc(100dvh - 100px)}
+  #treasure-hud{padding-block:1px}.reward-count{font-size:12px;padding:4px 6px}
+}
+
 </style>
-<link rel="stylesheet" href="./tablet.css?v=2.6.0">
+<link rel="stylesheet" href="./tablet.css?v=2.6.1">
 <main>
-<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna 2.6.0</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
+<header><a href="../" aria-label="Na portál">←</a><strong>🛠 Herní dílna 2.6.1</strong><small id="status" role="status"></small><button data-full hidden></button><button id="library">📂 Moje hry</button></header>
 <section id="edit">
 <nav><input id="name" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Název hry" placeholder="Jméno hry"><button id="undo">↶ Zpět</button><button id="play" class="gold">▶ Vyzkoušet hru</button></nav>
 <nav id="tabs"></nav>
@@ -219,7 +230,7 @@ dialog{padding:10px}
 <div id="layout">
 <article>
 <nav id="levels"><select id="level" aria-label="Úroveň"></select><button id="add">☰ Úrovně</button><span id="coords">Klepni do mapy</span></nav>
-<nav id="hud" hidden><button id="back">← Do dílny</button><b id="score"></b><button id="shop" hidden>🛍 Obchod</button><button id="shield-use" hidden aria-label="Použít štít">🛡</button><button id="sound-toggle" hidden>🔊 Zvuk</button><button id="again">↻ Znovu</button></nav>
+<nav id="hud" hidden><button id="back">← Do dílny</button><b id="score"></b><button id="shop" hidden>🛍 Obchod</button><button id="shield-use" hidden aria-label="Použít štít">🛡</button><button id="sound-toggle" hidden>🔊 Zvuk</button><button id="again">↻ Znovu</button><div id="treasure-hud" hidden role="status" aria-live="polite"></div></nav>
 <canvas width="896" height="512" tabindex="0" aria-label="Mapa hry"></canvas>
 <nav id="pad" hidden>
 <button data-key="ArrowLeft" aria-label="Doleva">◀</button>
@@ -286,16 +297,16 @@ dialog{padding:10px}
 <dialog id="sheet"></dialog>
 <dialog id="painter"></dialog>
 </main>
-<script src="art.js?v=2.6.0"></script>
-<script src="model.js?v=2.6.0"></script>
-<script src="audio-assets.js?v=2.6.0"></script>
-<script src="audio-assets-2.js?v=2.6.0"></script>
-<script src="audio-assets-3.js?v=2.6.0"></script>
-<script src="audio.js?v=2.6.0"></script>
-<script src="game.js?v=2.6.0"></script>
-<script src="ideas.js?v=2.6.0"></script>
-<script src="workshop.js?v=2.6.0"></script>
-<script src="tools.js?v=2.6.0"></script>
-<script src="editor.js?v=2.6.0"></script>
-<script src="tablet.js?v=2.6.0"></script>
+<script src="art.js?v=2.6.1"></script>
+<script src="model.js?v=2.6.1"></script>
+<script src="audio-assets.js?v=2.6.1"></script>
+<script src="audio-assets-2.js?v=2.6.1"></script>
+<script src="audio-assets-3.js?v=2.6.1"></script>
+<script src="audio.js?v=2.6.1"></script>
+<script src="game.js?v=2.6.1"></script>
+<script src="ideas.js?v=2.6.1"></script>
+<script src="workshop.js?v=2.6.1"></script>
+<script src="tools.js?v=2.6.1"></script>
+<script src="editor.js?v=2.6.1"></script>
+<script src="tablet.js?v=2.6.1"></script>
 </html>

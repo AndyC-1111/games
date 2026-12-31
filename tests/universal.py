@@ -113,6 +113,65 @@ def build(page):
     print("Průvodce, různé funkce UFO, boss, oblíbené, změna měřítka a kopírování prošly.", flush=True)
 
 
+def count_rewards(page, browser, folder, errors):
+    page.get_by_text("Přeskočit", exact=True).tap()
+    page.evaluate("""() => {
+      const g=fresh();g.name='Test počítadla';g.mode='top';g.all=true
+      g.art=[{role:'A',name:'Nepoužitý hrdina',pixels:'1'.repeat(256)},{role:'C',name:'Klíč',pixels:'2'.repeat(256)}]
+      g.names.C2='Mince'
+      g.maps=[Array(112).fill('.'),Array(112).fill('.')]
+      for(const [i,t] of [[15,'S'],[16,'U1'],[17,'C2'],[18,'U1'],[21,'F1']])g.maps[0][i]=t
+      for(const [i,t] of [[15,'S'],[19,'U1'],[20,'U1'],[25,'F1']])g.maps[1][i]=t
+      data.items.push(project(g));openGame(data.items.length-1)
+    }""")
+    page.get_by_role("button",name="⚡ Pravidla",exact=True).tap()
+    page.get_by_role("button",name="🔢 Počítadlo odměn",exact=True).tap()
+    for value in ["all","U1","C2"]:
+        page.check(f"[data-reward-counter='{value}']")
+    page.get_by_role("button",name="✓ Použít počítadla",exact=True).tap()
+    expect(page.locator("#status")).to_have_text("✓ Uloženo")
+    assert page.evaluate("p.rewardCounters.join(',')==='all,U1,C2'")
+    page.reload()
+    assert page.evaluate("p.rewardCounters.join(',')==='all,U1,C2'")
+    assert page.evaluate("project(publication(p)).rewardCounters.join(',')==='all,U0,C2'")
+    page.evaluate(clock)
+    page.tap("#play")
+    hud=page.locator("#treasure-hud")
+    expect(hud).to_contain_text("Klíč · zbývá 2 z 2")
+    expect(hud).to_contain_text("Poklady · zbývá 3 z 3")
+    page.evaluate("advance(150,'ArrowRight')")
+    expect(hud).to_contain_text("Klíč · zbývá 1 z 2")
+    expect(hud).to_contain_text("Mince · zbývá 1 z 1")
+    page.evaluate("advance(550,'ArrowRight')")
+    expect(hud).to_contain_text("✓ Klíč · zbývá 0 z 2")
+    expect(hud).to_contain_text("✓ Poklady · zbývá 0 z 3")
+    page.evaluate("advance(500,'ArrowRight')")
+    expect(page.locator("#score")).to_contain_text("Úroveň 2")
+    expect(hud).to_contain_text("Klíč · zbývá 2 z 2")
+    expect(hud).to_contain_text("Mince · zbývá 0 z 0")
+    page.tap("#back")
+    page.tap("#library")
+    with page.expect_download() as downloaded:
+        page.tap("#export")
+    file=Path(folder)/"reward-counter.html"
+    downloaded.value.save_as(file)
+    game=browser.new_page(offline=True,has_touch=True,is_mobile=True,viewport=dict(width=568,height=320))
+    game.on("pageerror",lambda e: errors.append(str(e)))
+    game.set_content(file.read_text())
+    game.evaluate(clock)
+    game.locator(".premiere .gold").click()
+    expect(game.locator("#treasure-hud")).to_contain_text("Klíč · zbývá 2 z 2")
+    for w,h in [(320,568),(568,320),(800,480),(1024,600),(768,1024)]:
+        game.set_viewport_size(dict(width=w,height=h))
+        assert game.evaluate("""()=>['#treasure-hud','article canvas','#pad'].every(s=>{
+          const r=document.querySelector(s).getBoundingClientRect()
+          return r.top>=0&&r.left>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1
+        })"""), (w,h)
+    game.evaluate("advance(150,'ArrowRight')")
+    expect(game.locator("#treasure-hud")).to_contain_text("Klíč · zbývá 1 z 2")
+    game.close()
+    print("Počítadlo různých pokladů, přechod úrovně, vlastní obrázek, uložení a offline export prošly.",flush=True)
+
 def level_tools(page):
     page.get_by_text("Přeskočit", exact=True).tap()
     page.evaluate("""() => {
@@ -282,6 +341,9 @@ with sync_playwright() as pw, TemporaryDirectory() as work:
     tab.close()
     tab = editor(browser, errors)
     level_tools(tab)
+    tab.close()
+    tab = editor(browser, errors)
+    count_rewards(tab, browser, Path(work), errors)
     tab.close()
     tab = editor(browser, errors)
     build(tab)

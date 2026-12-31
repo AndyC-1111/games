@@ -186,6 +186,7 @@ function rulesPanel(panel){
   }
   node(panel,'p','Když nepříteli dojdou životy, zmizí. „Odstraň“ ho smaže rovnou.')
   node(panel,'h3','Poklady, cíl a čas')
+  button(panel,'🔢 Počítadlo odměn',counterSheet).className='shortcut'
   for(const [k,event] of Object.entries(events)){
     if(k==='E')continue
     row(k,event,choices[k])
@@ -217,6 +218,40 @@ function economyNumber(parent,title,value,min,max,change){
     remember();value=input.valueAsNumber;change(value);save()
   }
   return input
+}
+function counterSheet(){
+  const el=popup('sheet','Počítadlo odměn')
+  node(el,'p','Vyber, které předměty chceš při hraní počítat. Hráč vždy uvidí, kolik mu jich zbývá z celkového počtu v aktuální úrovni.')
+  const chosen=new Set(p.rewardCounters||[])
+  const types=new Set([...chosen].filter(t=>t!=='all'))
+  const here=new Map()
+  p.maps.forEach((m,i)=>{
+    for(const t of m)if(art.role(t,p)==='C'){
+      types.add(t)
+      if(i===n)here.set(t,(here.get(t)||0)+1)
+    }
+  })
+  let total=0;for(const count of here.values())total+=count
+  const demo=node(el,'p','Ukázka: Klíč · zbývá 3 z 5','counter-example')
+  const notice=node(el,'p','','notice');notice.setAttribute('role','status')
+  const options=[['all','Všechny poklady',total],...[...types].map(t=>[t,art.label(t,p),here.get(t)||0])]
+  for(const [id,title,count] of options){
+    const row=node(el,'div','','check')
+    const label=node(row,'label')
+    const input=node(label,'input');input.type='checkbox';input.checked=chosen.has(id);input.dataset.rewardCounter=id
+    label.append(' '+title+' · v této úrovni '+count)
+    input.onchange=()=>{
+      if(input.checked&&chosen.size>=4){input.checked=false;notice.textContent='Vyber nejvýše čtyři počítadla, aby byla dobře vidět.';return}
+      if(input.checked)chosen.add(id)
+      else chosen.delete(id)
+      notice.textContent=''
+    }
+  }
+  if(!types.size)node(el,'p','Až na mapu přidáš konkrétní poklad, můžeš jej vybrat samostatně.')
+  node(el,'p','Počítadlo nemění podmínky výhry. Ty nastavíš v Pravidlech.')
+  button(el,'✓ Použít počítadla',()=>{
+    remember();p.rewardCounters=[...chosen];el.close();render()
+  }).className='gold'
 }
 function treasureSheet(){
   const el=popup('sheet','Odměny za poklady')
@@ -285,6 +320,7 @@ function economyPanel(panel){
   button(panel,'🔔 Vyzkoušet zvuk pokladu',()=>{const a=new Audio(AUDIO_ASSETS.collect);a.volume=config.effectsVolume/100;a.play().catch(()=>{})})
   node(panel,'h3','Poklady a životy')
   button(panel,'🎁 Odměny za poklady',treasureSheet)
+  button(panel,'🔢 Počítadlo odměn',counterSheet)
   economyNumber(panel,'Počáteční životy',p.lives,1,99,v=>{p.lives=v;p.maxLives=Math.max(p.maxLives,v);render()})
   economyNumber(panel,'Nejvyšší počet životů',p.maxLives,1,99,v=>{p.maxLives=v;p.lives=Math.min(p.lives,v);render()})
   node(panel,'h3','Obchůdek')
