@@ -197,7 +197,7 @@ function rulesPanel(panel){
   node(panel,'p','„Otevři cíl“ ho zamkne, dokud nesplníš podmínku.')
 }
 function openTab(i){
-  tab=i;render()
+  tab=i;if(i)brush=null;render()
   $('sidebar').scrollTop=0
   if(i&&$('panel').getBoundingClientRect().top>innerHeight-180)$('panel').scrollIntoView({block:'start'})
 }
@@ -288,28 +288,65 @@ function economyPanel(panel){
   economyNumber(panel,'Počáteční životy',p.lives,1,99,v=>{p.lives=v;p.maxLives=Math.max(p.maxLives,v);render()})
   economyNumber(panel,'Nejvyšší počet životů',p.maxLives,1,99,v=>{p.maxLives=v;p.lives=Math.min(p.lives,v);render()})
   node(panel,'h3','Obchůdek')
-  menu(panel,'Obchůdek ve hře',[[false,'Vypnuto'],[true,'Zapnuto']],p.shop.enabled,v=>{remember();p.shop.enabled=v;render()})
+  menu(panel,'Obchůdek ve hře',[[false,'Vypnuto'],[true,'Zapnuto']],p.shop.enabled,v=>{remember();if(v&&!p.shop.enabled&&isLegacyShop(p.shop.items))p.shop.items=defaultShop().items;p.shop.enabled=v;render()})
   if(!p.shop.enabled)return
-  node(panel,'p','Jen herní mince. Kostýmy, trvalá vylepšení a mince zůstávají mezi úrovněmi; štít vydrží 5 sekund.')
-  const names=[['skin','Jiný hrdina'],['tint','Jiná barva'],['life','Život navíc'],['speed','Rychlost +50'],['jump','Skok +1'],['shield','Štít na 5 sekund']]
+  node(panel,'p','Hráč platí jen mincemi ze hry. Štít si koupí do zásoby a zapne ho tlačítkem 🛡 při hraní.')
+  const names=[['life','Životy navíc'],['shield','Štít do zásoby'],['speed','Rychlost +50'],['jump','Skok +1'],['skin','Jiný hrdina'],['tint','Jiná barva']]
   const heroes=[...new Set([...art.shopHeroes,...art.catalog.A.map((_,i)=>art.code('A',i)),
     ...p.art.map((_,i)=>'U'+i).filter(t=>art.role(t,p)==='A')])]
-  p.shop.items.forEach((item,i)=>{
-    const box=node(panel,'details');const summary=node(box,'summary',(item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙')
-    const label=node(box,'label','Vtipný název ')
-    const input=node(label,'input');input.maxLength=40;input.value=item.name||'';input.onchange=()=>{remember();item.name=input.value;summary.textContent=(item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙';save()}
-    menu(box,'Druh odměny',names,item.kind,v=>{
-      remember();p.shop.items[i]={kind:v,price:item.price,name:item.name,...(v==='skin'?{image:heroes[0]}:v==='tint'?{tint:12}:{})};render()
+  const effectKey=o=>o.kind==='skin'?'skin:'+o.image:o.kind==='tint'?'tint:'+o.tint:o.kind==='life'?'life:'+(o.amount??1):o.kind==='shield'?'shield:'+(o.seconds??5):o.kind
+  const newItem=kind=>{
+    if(kind==='skin'){
+      const image=heroes.find(t=>!p.shop.items.some(o=>o.kind==='skin'&&o.image===t))||heroes[0]
+      return {kind,image,price:15,name:art.label(image,p)}
+    }
+    if(kind==='tint')return {kind,tint:[12,10,8,6,14,2].find(i=>!p.shop.items.some(o=>o.kind==='tint'&&o.tint===i))||12,price:7,name:'Nová barva'}
+    return {kind,price:{life:5,shield:8,speed:12,jump:15}[kind],name:'',...(kind==='life'?{amount:1}:kind==='shield'?{seconds:5}:{})}
+  }
+  const quick=node(panel,'div','','pairs')
+  button(quick,'✨ Nový pestrý vzor',()=>{
+    if(!confirm('Nahradit nabídku novým vzorem? Vlastní ceny a položky se změní. Zpět je obnoví.'))return
+    remember();p.shop.items=defaultShop().items;render()
+  }).id='shopPreset'
+  button(quick,'➕ Doplnit novinky',()=>{
+    const seen=new Set(p.shop.items.map(effectKey))
+    const extras=defaultShop().items.filter(o=>!seen.has(effectKey(o))).slice(0,SHOP_LIMIT-p.shop.items.length)
+    if(!extras.length){alert('Není místo pro další novinky nebo už je nabídka obsahuje.');return}
+    remember();p.shop.items.push(...extras);render()
+  }).id='shopExtend'
+  const cosmetics=p.shop.items.filter(o=>['skin','tint'].includes(o.kind))
+  if(new Set(cosmetics.map(effectKey)).size<cosmetics.length){
+    button(panel,'Sjednotit stejné převleky',()=>{
+      if(!confirm('Nechat u každého stejného převleku či barvy jen nejlevnější nabídku?'))return
+      remember()
+      p.shop.items=p.shop.items.filter((o,i,items)=>!['skin','tint'].includes(o.kind)||!items.some((k,j)=>effectKey(k)===effectKey(o)&&(k.price<o.price||k.price===o.price&&j<i)))
+      render()
     })
-    economyNumber(box,'Cena v mincích',item.price,1,9999,v=>{item.price=v;summary.textContent=(item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙'})
+  }
+  node(panel,'p',p.shop.items.length+' / '+SHOP_LIMIT+' nabídek · Ceny a účinky můžeš upravit.')
+  p.shop.items.forEach((item,i)=>{
+    const box=node(panel,'details')
+    const text=()=> (item.name||names.find(([id])=>id===item.kind)[1])+' · '+item.price+' 🪙'
+    const summary=node(box,'summary',text())
+    const label=node(box,'label','Vtipný název ')
+    const input=node(label,'input');input.maxLength=40;input.value=item.name||'';input.onchange=()=>{remember();item.name=input.value;summary.textContent=text();save()}
+    menu(box,'Druh odměny',names,item.kind,v=>{
+      remember();p.shop.items[i]={...newItem(v),price:item.price};render()
+    })
+    economyNumber(box,'Cena v mincích',item.price,1,9999,v=>{item.price=v;summary.textContent=text()})
+    if(item.kind==='life')economyNumber(box,'Kolik životů',item.amount??1,1,5,v=>{item.amount=v})
+    if(item.kind==='shield')economyNumber(box,'Délka štítu v sekundách',item.seconds??5,5,15,v=>{item.seconds=v})
     if(item.kind==='skin'){
       const pic=node(box,'div');preview(pic,item.image,p)
-      menu(box,'Vzhled',heroes.map(t=>[t,art.label(t,p)]),item.image,v=>{remember();item.image=v;pic.replaceChildren();preview(pic,v,p);save()})
+      menu(box,'Vzhled',heroes.map(t=>[t,art.label(t,p)]),item.image,v=>{remember();item.image=v;item.name=art.label(v,p);input.value=item.name;summary.textContent=text();pic.replaceChildren();preview(pic,v,p);save()})
     }
     if(item.kind==='tint')swatches(box,item.tint,v=>{remember();item.tint=v;save()})
     button(box,'Odstranit nabídku',()=>{remember();p.shop.items.splice(i,1);render()})
   })
-  button(panel,'＋ Přidat nabídku',()=>{remember();p.shop.items.push({kind:'skin',price:25,image:heroes[0]});render()}).disabled=p.shop.items.length>=12
+  let kind='skin'
+  menu(panel,'Přidat druh nabídky',names,kind,v=>kind=v)
+  button(panel,'＋ Přidat nabídku',()=>{remember();p.shop.items.push(newItem(kind));render()}).disabled=p.shop.items.length>=SHOP_LIMIT
+
 }
 const missions=[
   ['Gravitace','Gravitace tě táhne dolů. Nastav v další úrovni jinou gravitaci. Kde dopadneš dřív?'],
@@ -401,7 +438,7 @@ function render(){
   save()
   $('name').value=p.name
   $('level').replaceChildren(...p.maps.map((_,i)=>new Option('Úroveň '+(i+1),i,false,n===i)))
-  $('add').disabled=p.maps.length>=30
+  $('add').disabled=false
   $('tabs').replaceChildren()
   const panel=$('panel')
   panel.replaceChildren()
@@ -420,7 +457,7 @@ function render(){
       if(t!=='.')b.title=art.label(t,p)
     }
     button(panel,'⚡ Pravidla nepřátel',()=>openTab(3)).className='shortcut'
-    if(!pan)node(panel,'p',tool==='.'?'Klepni na dílek, který chceš smazat.':'Vybráno – '+art.label(tool,p)+'. Další obrázky najdeš v knihovně.')
+    if(!pan&&!brush)node(panel,'p',tool==='.'?'Klepni na dílek, který chceš smazat.':'Vybráno – '+art.label(tool,p)+'. Další obrázky najdeš v knihovně.')
     const hint=node(panel,'p','','hint')
     hint.id='hint'
     updateHint()
@@ -493,7 +530,7 @@ function render(){
 }
 function guide(){
   const el=$('guide')
-  el.hidden=!data.tour||tab!==0||pan
+  el.hidden=!data.tour||tab!==0||pan||!!brush
   el.textContent=['','1/3 Vyber dílek a klepni na mapu.','2/3 Máš start? Stiskni „Vyzkoušet hru“.','3/3 Hurá! Zkus změnit svět nebo si vyber misi.'][data.tour]
   button(el,data.tour===3?'Hotovo':'Přeskočit',()=>{data.tour=0;render()})
 }
@@ -501,7 +538,8 @@ function updateHint(){
   if(!$('hint'))return
   const roles=p.maps[n].map(t=>art.role(t,p))
   let text=''
-  if(pan)text='V Posunu nic nekreslíš. Až budeš na místě, klepni na Stavět.'
+  if(brush&&!pan)text='Kopírování: žlutý rámeček je zdroj, zelený označuje poslední vložení.'
+  else if(pan)text='V Posunu nic nekreslíš. Až budeš na místě, klepni na Stavět.'
   else if(!roles.includes('S'))text=p.mode==='platform'?'Postav plošinu a nad ni dej start.':'Dej na mapu start.'
   else if(Object.keys(p.goals).length)text=goalWarning(p,p.maps[n])||describeGoals(p)
   else if(roles.includes('E')&&['win','next'].includes(p.rules.clear))text='Odstraň všechny nepřátele.'
@@ -515,7 +553,7 @@ function updateHint(){
 // Posun a kreslení jsou samostatné nástroje. Přehled nikdy nemění mapu.
 let offsetX=0,offsetY=0,pan=false,origin=null
 function home(){
-  zoom=1;brush=null
+  zoom=1;brush=null;copiedRect=pastedRect=null
   const view=editView()
   const start=p.maps[n].findIndex(t=>art.role(t,p)==='S')
   offsetX=start<0?0:Math.min(view.dx,Math.max(0,start%p.width-3))
@@ -545,7 +583,7 @@ function mapTools(panel){
   mini.onpointerdown=e=>{mini.setPointerCapture(e.pointerId);jump(e)}
   mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))jump(e)}
   button(box,'✋ Posun',()=>{pan=true;render()},pan).id='pan'
-  button(box,'✎ Stavět',()=>{pan=false;render()},!pan).id='build'
+  button(box,'✎ Stavět',()=>{pan=false;brush=null;render()},!pan&&!brush).id='build'
   node(box,'output').id='position'
   navTools(box)
 }
@@ -570,7 +608,7 @@ function overview(){
 }
 function draw(){
   game.draw(p,p.maps[n],true,offsetX*32,offsetY*32,zoom)
-  overview()
+  overview();drawBrush()
   if(!tab&&cursor>=0){
     const c=canvas.getContext('2d'),size=448/editView().cols
     c.strokeStyle='white';c.lineWidth=2
@@ -662,16 +700,68 @@ $('name').oninput=e=>{remember();p.name=e.target.value.trim()?e.target.value:'Mo
 $('name').onchange=()=>{$('name').value=p.name}
 $('level').onchange=e=>{n=+e.target.value;home();render()}
 
-$('add').onclick=()=>{
-  const el=popup('sheet','Další úroveň')
-  for(const [style,label] of [['blank','Prázdná'],['path','Rovná cesta'],['stairs',p.mode==='platform'?'Schody':'Slalom']]){
-    button(el,label,()=>{
-      let m
-      try{m=example(p,style)}catch(e){alert(e.message);return}
-      remember();n=p.maps.push(m)-1;el.close();home();render()
-    })
+function manageLevels(){
+  const el=popup('sheet','Úrovně hry')
+  const status=node(el,'div','','level-status')
+  node(status,'p','Úroveň '+(n+1)+' z '+p.maps.length)
+  const remove=button(status,'🗑 Smazat úroveň '+(n+1),()=>{
+    if(p.maps.length<2)return
+    if(!confirm('Smazat úroveň '+(n+1)+'? Ostatní úrovně zůstanou. Hned po smazání můžeš použít Zpět.'))return
+    remember();p.maps.splice(n,1)
+    for(const values of [p.gravities,p.audio.levels].filter(Array.isArray))values.splice(n,1)
+    n=Math.min(n,p.maps.length-1)
+    el.close();home();render()
+  })
+  remove.id='deleteLevel';remove.className='danger'
+  remove.disabled=p.maps.length===1
+  if(remove.disabled)remove.title='Hra musí mít alespoň jednu úroveň.'
+  const create=(map,source=null)=>{
+    if(p.maps.length>=30)return
+    remember()
+    const oldCount=p.maps.length
+    if(source!==null){
+      for(const values of [p.gravities,p.audio.levels].filter(Array.isArray)){
+        if(values[source]!=null){
+          const value=values[source]
+          while(values.length<oldCount)values.push(null)
+          values.push(value)
+        }
+      }
+    }
+    n=p.maps.push(map)-1;el.close();home();render()
   }
+  node(el,'h3','Přidat novou úroveň')
+  if(p.maps.length<30){
+    const group=node(el,'div','','pairs level-copy')
+    let source=n
+    menu(group,'Kopírovat z:',p.maps.map((_,i)=>[i,'Úroveň '+(i+1)]),source,v=>source=v).id='levelSource'
+    button(group,'📋 Celá kopie',()=>create(p.maps[source].slice(),source)).id='duplicateLevel'
+    button(group,'🧱 Jen stavba',()=>{
+      const map=p.maps[source].map(t=>['P','D','S','F'].includes(art.role(t,p))?t:'.')
+      create(map,source)
+    }).id='structureLevel'
+    node(el,'p','Celá kopie: vše z vybrané úrovně. Jen stavba: zdi, plošiny, dekorace, start a cíl bez pokladů a nepřátel.')
+    const quick=node(el,'div','','pairs')
+    for(const [style,label] of [['blank','Prázdná'],['path','Rovná cesta'],['stairs',p.mode==='platform'?'Schody':'Slalom']]){
+      button(quick,label,()=>{
+        let m
+        try{m=example(p,style)}catch(e){alert(e.message);return}
+        create(m)
+      })
+    }
+    if(p.mode==='top')button(quick,'▣ Ohraničené bludiště',()=>{
+      const m=Array(p.width*p.height).fill('.')
+      const wall=art.role(slots.P,p)==='P'?slots.P:'P'
+      for(let y=0;y<p.height;y++)for(let x=0;x<p.width;x++){
+        if(x===0||y===0||x===p.width-1||y===p.height-1)m[y*p.width+x]=wall
+      }
+      m[p.width+1]='S';m[(p.height-2)*p.width+p.width-2]='F1'
+      create(m)
+    }).id='mazeBorder'
+  }else node(el,'p','Hra už má 30 úrovní. Další můžeš přidat po odstranění jedné z nich.')
+
 }
+$('add').onclick=manageLevels
 function checkStart(from){
   const error=playable(p,from)
   if(error)alert(error)
@@ -860,7 +950,7 @@ function titleScreen(player,g,run,exit){
     add('h3','🎯 Tvůj úkol')
     add('p',info.goal)
     add('h3','🎮 Ovládání')
-    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník, rychlejší přistání ↓.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+' Na tabletu použij tlačítka na obrazovce.')
+    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník, rychlejší přistání ↓.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+(g.shop?.enabled&&g.shop.items.some(o=>o.kind==='shield')?' Štít ze zásoby: tlačítko 🛡 nebo B.':'')+' Na tabletu použij tlačítka na obrazovce.')
     add('button','▶ Hrát',play).className='gold'
     if(info.music!=='off'){
       music=new Audio(AUDIO_ASSETS[info.music]);music.loop=true;music.volume=g.audio.musicVolume/100

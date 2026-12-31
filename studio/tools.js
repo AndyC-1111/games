@@ -1,5 +1,6 @@
 // Zvětšení a otisk úseku jsou dočasné nástroje editoru. Do hry ani zálohy nepatří.
 let brush=null,clipboardMap=null,zoom=1
+let copiedRect=null,pastedRect=null
 const editView=()=>game.viewport(p,zoom)
 function zoomMap(direction){
   const before=editView(),steps=[7,14,21,28,42,56]
@@ -12,22 +13,34 @@ function zoomMap(direction){
   scrollMap(offsetX+(before.cols-next)/2,offsetY+(before.rows-after.rows)/2)
   render()
 }
+function brushText(){
+  if(!brush||pan)return ''
+  if(brush.type==='copy')return brush.corner?'2/3 Klepni na protější roh úseku.':'1/3 Klepni na první roh úseku.'
+  const size=brush.width&&brush.height?' ('+brush.width+' × '+brush.height+')':''
+  return (brush.message||'3/3 Klepni na levý horní roh místa pro vložení'+size+'.')+' '+(brush.replace?'Přepisuje vybrané pole.':'Jen do volných polí.')
+}
+function beginCopy(){pan=false;pastedRect=copiedRect=null;brush={type:'copy'};render()}
+function beginPaste(){
+  if(!clipboardMap)return
+  pan=false;pastedRect=null;brush={type:'paste',...clipboardMap,replace:false};render()
+}
 function placeBrush(col,row){
   const m=p.maps[n]
   if(brush.type==='copy'){
     if(!brush.corner){
-      brush.corner=[col,row];$('coords').textContent='Klepni na druhý roh'
-      return
+      brush.corner=[col,row];draw();return
     }
     const [x,y]=brush.corner
+    const left=Math.min(x,col),top=Math.min(y,row),width=Math.abs(x-col)+1,height=Math.abs(y-row)+1
     const cells=[]
-    for(let b=Math.min(y,row);b<=Math.max(y,row);b++)for(let a=Math.min(x,col);a<=Math.max(x,col);a++){
-      const t=m[b*p.width+a]
-      if(!['.','S','F'].includes(art.role(t,p)))cells.push([a-Math.min(x,col),b-Math.min(y,row),t])
+    for(let b=0;b<height;b++)for(let a=0;a<width;a++){
+      const t=m[(top+b)*p.width+left+a]
+      if(!['S','F'].includes(art.role(t,p)))cells.push([a,b,t])
     }
-    if(!cells.length){brush.corner=null;$('coords').textContent='Vyber dílky bez startu a cíle';return}
-    clipboardMap=cells;brush={type:'paste',cells}
-    $('coords').textContent='Zkopírováno. Kam vložit?'
+    copiedRect={level:n,left,top,width,height}
+    clipboardMap={cells,width,height}
+    brush={type:'paste',...clipboardMap,replace:false}
+    pastedRect=null
     render()
     return
   }
@@ -35,23 +48,46 @@ function placeBrush(col,row){
   for(const [a,b,t] of brush.cells){
     if(col+a>=p.width||row+b>=p.height)continue
     const i=(row+b)*p.width+col+a
-    if(m[i]==='.')edits.push([i,t])
+    if(['S','F'].includes(art.role(m[i],p))||m[i]===t)continue
+    if(brush.replace||m[i]==='.'&&t!=='.')edits.push([i,t])
   }
   if(edits.length){
     remember()
     for(const [i,t] of edits)m[i]=t
-    save();draw();updateHint()
+    save();updateHint()
   }
-  $('coords').textContent='Vloženo '+edits.length+' z '+brush.cells.length
+  const width=brush.width||Math.max(...brush.cells.map(c=>c[0]+1))
+  const height=brush.height||Math.max(...brush.cells.map(c=>c[1]+1))
+  pastedRect={level:n,left:col,top:row,width:Math.min(width,p.width-col),height:Math.min(height,p.height-row)}
+  brush.message=edits.length?'Vloženo '+edits.length+' dílků. Klepni jinam pro další kopii.':'Nic se nezměnilo. Vyber jiné místo nebo zapni přepis.'
+  draw()
+}
+function drawBrush(){
+  $('coords').classList.toggle('copyStatus',!!brush&&!pan)
+  if(brush&&!pan)$('coords').textContent=brushText()
+  else if($('coords').textContent.startsWith('1/3')||$('coords').textContent.startsWith('2/3')||$('coords').textContent.startsWith('3/3')||$('coords').textContent.startsWith('Vloženo')||$('coords').textContent.startsWith('Nic se nezměnilo'))$('coords').textContent='Klepni do mapy'
+  if(tab||!brush)return
+  const c=canvas.getContext('2d'),size=448/editView().cols
+  function rect(r,color){
+    if(!r||r.level!==n)return
+    c.save();c.fillStyle=color+'38';c.strokeStyle=color;c.lineWidth=2.2
+    const x=(r.left-offsetX)*size,y=(r.top-offsetY)*size
+    c.fillRect(x,y,r.width*size,r.height*size)
+    c.strokeRect(x+1,y+1,r.width*size-2,r.height*size-2);c.restore()
+  }
+  if(brush.type==='copy'&&brush.corner)rect({level:n,left:brush.corner[0],top:brush.corner[1],width:1,height:1},'#ffe080')
+  if(brush.type==='paste'){
+    rect(copiedRect,'#ffe080');rect(pastedRect,'#73f4cd')
+  }
 }
 function mapSheet(){
   const el=popup('sheet','Úseky a velikost')
   function activate(action,message){
-    brush=action;pan=false;el.close();render();$('coords').textContent=message
+    brush=action;copiedRect=pastedRect=null;pan=false;el.close();render()
   }
-  node(el,'p','Klepni na dva rohy úseku. Pak ho vlož, kolikrát chceš. Start a cíl se nekopírují.')
-  button(el,'▣ Kopírovat úsek',()=>activate({type:'copy'},'Klepni na první roh')).id='copyArea'
-  if(clipboardMap)button(el,'Vložit znovu',()=>activate({type:'paste',cells:clipboardMap},'Kam vložit?'))
+  node(el,'p','Vyber první a protější roh. Žlutý rámeček ukáže kopii. Klepni na místo pro vložení. Start a cíl zůstanou v bezpečí.')
+  button(el,'▣ Kopírovat úsek',()=>{el.close();beginCopy()}).id='copyArea'
+  if(clipboardMap)button(el,'Vložit znovu',()=>{el.close();beginPaste()})
   node(el,'h3','Řady a šablony')
   const type=['S','F','.'].includes(art.role(tool,p))?'P':tool
   const options=[['across','Řada doprava'],['down','Řada dolů'],['stairs','Schody'],['gate','Brána s pokladem'],['road','Cesta mezi zdmi']]
@@ -103,10 +139,18 @@ function navTools(box){
   }
   button(box,'− Oddálit',()=>zoomMap(1)).disabled=cols===56||cols>=Math.max(p.width,p.height*7/4)
   button(box,'＋ Přiblížit',()=>zoomMap(-1)).disabled=cols===7
+  button(box,'▣ Kopírovat úsek',beginCopy,brush?.type==='copy').id='quickCopy'
+  button(box,'Vložit kopii',beginPaste,brush?.type==='paste').disabled=!clipboardMap
   button(box,'▦ Úseky a velikost',mapSheet).id='sections'
   if(brush){
-    const msg=brush.type==='copy'?'Vyber dva rohy':'Vkládej do volných polí'
-    button(box,msg+' · Hotovo',()=>{brush=null;pan=false;render()}).className='gold doneStamp'
+    if(brush.type==='paste'&&brush.width){
+      const overwrite=button(box,brush.replace?'☑ Přepsat i obsazená pole':'☐ Přepsat i obsazená pole',()=>{
+        brush.replace=!brush.replace;brush.message='';render()
+      },brush.replace)
+      overwrite.classList.add('doneStamp')
+      overwrite.title='Přepíná vložení do prázdných polí a přepis celého úseku bez startu a cíle'
+    }
+    button(box,'✓ Hotovo / stavět',()=>{brush=null;pan=false;render()}).className='gold doneStamp'
   }
 }
 function goalSheet(){
