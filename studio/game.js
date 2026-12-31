@@ -5,7 +5,7 @@ function engine(){
   // Cache patří konkrétní hře a změně odstínu. Kresby mají vlastní identitu.
   const custom=new WeakMap(),icons=new Map()
   let theme=''
-  function sprite(t,x,y,g){
+  function sprite(t,x,y,g,size=32){
     const id=art.look(t),own=id[0]==='U'
     const cache=own?custom:icons,key=own?g.art[Number(id.slice(1))]:t
     if(!cache.has(key)){
@@ -16,7 +16,8 @@ function engine(){
     }
     const highlight=['A','C'].includes(art.role(t,g))
     if(highlight){c.save();c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2}
-    c.drawImage(cache.get(key),Math.round(x),Math.round(y))
+    if(size===32)c.drawImage(cache.get(key),Math.round(x),Math.round(y))
+    else c.drawImage(cache.get(key),Math.round(x),Math.round(y),size,size)
     if(highlight)c.restore()
   }
   function icon(el,t,g){
@@ -29,7 +30,9 @@ function engine(){
   let platform,view,camX,camY,facing,enemies,shots,nextShot,shield,kickX,kickY,kick
   let coins,owned,hero,tint,paused,speedBonus,jumpBonus
   let shieldStock=[],shieldTime=0
-  let rewardCounts=[],rewardText=null
+  let rewardCounts=[],rewardText=null,requiredLeft=0,requiredTotal=0,completed=false
+  const pendingItems=()=>g.requiredTreasure?requiredLeft:remaining
+  const portalLocked=()=>!open||(g.all&&pendingItems()>0)
   const sound=gameSound(),shopDialog=document.createElement('dialog')
   shopDialog.className='shop-dialog';shopDialog.id='playShop';document.body.append(shopDialog)
   let sector,nearby,blocks,waves,wave,kills,bosses,totalBosses,totalEnemies,totalItems,visited,combined
@@ -68,7 +71,7 @@ function engine(){
         if(t==='.'||(!editing&&(roles[i]==='S'||roles[i]==='E')))continue
         if(editing&&art.role(t,data)==='S')tile(t,a,b,data)
         else sprite(t,a,b,data)
-        if(!editing&&roles[i]==='F'&&(!open||(g.all&&remaining))){
+        if(!editing&&roles[i]==='F'&&portalLocked()){
           c.fillStyle='#241739';c.fillRect(a+14,b+14,18,18)
           c.fillStyle='#ffda52';c.fillRect(a+17,b+21,12,8)
           c.strokeStyle='#ffda52';c.strokeRect(a+20,b+17,6,6)
@@ -90,10 +93,14 @@ function engine(){
         c.beginPath();c.arc(x+12,y+13,22,0,Math.PI*2);c.fill();c.stroke();c.restore()
       }
       if(shield>ticks)c.globalAlpha=.6
-      if(hero===g.hero&&tint===g.tint)sprite(hero,x-4,y-6,g)
+      // V bludišti zmenšíme pouze kresbu. Kolizní tělo zůstává stejné a uši nepřesahují stěny.
+      const maze=g.mode==='top',hx=x-(maze?2:4),hy=y-(maze?1:6)
+      if(hero===g.hero&&tint===g.tint)sprite(hero,hx,hy,g,maze?28:32)
       else {
         c.save();c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2
-        tile(hero,x-4,y-6,{...g,hero,tint});c.restore()
+        if(maze){c.translate(Math.round(hx),Math.round(hy));c.scale(28/32,28/32);tile(hero,0,0,{...g,hero,tint})}
+        else tile(hero,hx,hy,{...g,hero,tint})
+        c.restore()
       }
     }
     c.restore()
@@ -126,6 +133,8 @@ function engine(){
     roles=map.map(t=>art.role(t,g))
     ticks=levelPoints=shield=kills=bosses=0;scored=false
     remaining=totalItems=roles.filter(t=>t==='C').length
+    requiredLeft=requiredTotal=g.requiredTreasure?map.filter(t=>t===g.requiredTreasure).length:0
+    completed=false
     // Celé mapy počítáme jen při načtení, nikoliv v každém snímku.
     rewardCounts=(g.rewardCounters||[]).map(id=>({id,total:0,left:0}))
     const byId=new Map(rewardCounts.map(entry=>[entry.id,entry]))
@@ -137,6 +146,7 @@ function engine(){
     rewardText=null
     visited=new Set()
     open=!Object.keys(g.rules).some(k=>enabled(k)&&(g.rules[k]==='open'||g.bonus[k]==='open'))
+    if(g.requiredTreasure&&!requiredLeft&&g.rules.complete==='open'){open=true;completed=true}
     gravity=g.gravities[level]||g.gravity;speed=Math.min(360,g.speed+speedBonus);jump=Math.min(7,g.jump+jumpBonus)
     tracks=[];enemies=new Set();blocks=new Map();waves=Array(10).fill(0)
     roles.forEach((t,i)=>{
@@ -145,7 +155,7 @@ function engine(){
       if(!blocks.has(key))blocks.set(key,[])
       blocks.get(key).push(i)
       enemies.add(i)
-      const config=g.foes[map[i]],wave=config?.wave||1,hp=config?.lives||g.enemyLives
+      const config=g.foeLevels?.[level]?.[map[i]]||g.foes[map[i]],wave=config?.wave||1,hp=config?.lives||g.enemyLives
       waves[wave]++
       if(config?.boss)bosses++
       const a=col*32,b=row*32
@@ -312,10 +322,10 @@ function engine(){
       nextShot=ticks+player.interval*.12
     }
     fireOnce=false
-    if(enemy.control==='auto'&&ticks%(enemy.interval*.12)===0){
+    if(enemy.control==='auto'&&ticks%30===0){
       for(const i of nearby){
         const u=tracks[i],a=u.x+16,b=u.y+16
-        if(u.config?.fire===false)continue
+        if(u.config?.fire===false||ticks%((u.config?.interval||enemy.interval)*.12)!==0)continue
         if(visible(a,b))launch(u.config?{...enemy,power:u.config.power}:enemy,i,a,b)
       }
     }
@@ -354,6 +364,13 @@ function engine(){
     camX+=sx;camY-=sy
     let nx=clamp(x+ax*speed/120+sx,w*32-24)
     if(g.auto)nx=Math.max(camX,Math.min(camX+view.cols*32-24,nx))
+    const clear=(a,b)=>a>=0&&b>=0&&a<=w*32-24&&b<=h*32-26&&!solid(a,b)&&!solid(a+23.99,b)&&!solid(a,b+25.99)&&!solid(a+23.99,b+25.99)
+    // V pohledu shora při těsném nájezdu jemně srovnej tělo s volným průchodem.
+    // Max. 7 px, pouze po bezpečné cestě a jen při stisku jediné osy.
+    if(g.mode==='top'&&!ay&&ax&&!clear(nx,y)){
+      const center=Math.round((y-3)/32)*32+3,delta=center-y
+      if(Math.abs(delta)<=7&&clear(x,center)&&clear(nx,center))y=center
+    }
     const edge=nx+(nx>x?23.99:0)
     if(!solid(edge,y)&&!solid(edge,y+25.99))x=nx
     if(platform){
@@ -369,6 +386,10 @@ function engine(){
     if(!platform){
       ny=clamp(ny,h*32-26)
       if(g.auto)ny=Math.max(camY,Math.min(camY+view.rows*32-26,ny))
+    }
+    if(g.mode==='top'&&!ax&&ay&&!clear(x,ny)){
+      const center=Math.round((x-4)/32)*32+4,delta=center-x
+      if(Math.abs(delta)<=7&&clear(center,y)&&clear(center,ny))x=center
     }
     const foot=ny+(ny>=y?25.99:0)
     ground=false
@@ -416,7 +437,7 @@ function engine(){
       if(t==='C'){
         const item=map[i],reward=g.treasures?.[item]
         for(const entry of rewardCounts)if(entry.id==='all'||entry.id===item)entry.left--
-        map[i]=roles[i]='.';remaining--;sound.fx('collect')
+        map[i]=roles[i]='.';remaining--;if(item===g.requiredTreasure)requiredLeft--;sound.fx('collect')
         if(!reward&&g.shop?.enabled)coins++
         if(reward){
           points+=reward.points;levelPoints+=reward.points;coins+=reward.coins
@@ -426,7 +447,7 @@ function engine(){
       }
       const moved=act(action)
       if(moved&&action!=='reset')return
-      if(t==='C'&&!remaining&&act(g.rules.complete))return
+      if(t==='C'&&!completed&&pendingItems()===0){completed=true;if(act(g.rules.complete))return}
       if(moved)return
     }
     contact=touching
@@ -434,7 +455,7 @@ function engine(){
       scored=true
       if(act(g.rules.score))return
     }
-    const reached=finish&&open&&(!g.all||!remaining)
+    const reached=finish&&!portalLocked()
     if(combined)checkGoals(reached)
     else if(reached)act(g.rules.F)
   }
@@ -449,7 +470,7 @@ function engine(){
     if(combined)goalHud(hud)
     if(g.showScore&&!g.goals.points)hud.push('Body '+points)
     if(g.rules.score!=='none'&&!scored)hud.push(levelPoints+'/'+g.threshold)
-    if((g.all||g.rules.complete!=='none')&&!g.goals.loot&&!rewardCounts.some(o=>o.id==='all'))hud.push('Zbývá '+remaining+'/'+totalItems)
+    if((g.all||g.rules.complete!=='none')&&!g.goals.loot&&!rewardCounts.some(o=>o.id===(g.requiredTreasure||'all')))hud.push(g.requiredTreasure?art.label(g.requiredTreasure,g)+' '+requiredLeft+'/'+requiredTotal+' zbývá':'Zbývá '+remaining+'/'+totalItems)
     if(g.timer)hud.push(Math.max(0,g.timer-Math.floor(ticks/120))+' s')
     const text=hud.join(' · ')
     const score=$('#score')

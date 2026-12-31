@@ -53,9 +53,9 @@
   let d=demo('top',42,24)
   d.rules.F='none'
   play(d);run(12000,right);run(8000,down)
-  check(hero[0]===42*32-28&&hero[1]===24*32-32&&cam[0]===896&&cam[1]===512,'dolní okraj')
+  check(hero[0]===42*32-26&&hero[1]===24*32-27&&hero[2]===28&&hero[3]===28&&cam[0]===896&&cam[1]===512,'dolní okraj')
   run(12000,left);run(8000,up)
-  check(hero[0]===-4&&hero[1]===-6&&cam[0]===0&&cam[1]===0,'horní okraj')
+  check(hero[0]===-2&&hero[1]===-1&&hero[2]===28&&hero[3]===28&&cam[0]===0&&cam[1]===0,'horní okraj')
   function arena(){
     const a=demo()
     const m=a.maps[0]

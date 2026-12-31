@@ -189,9 +189,16 @@ function rulesPanel(panel){
   button(panel,'🔢 Počítadlo odměn',counterSheet).className='shortcut'
   for(const [k,event] of Object.entries(events)){
     if(k==='E')continue
-    row(k,event,choices[k])
+    row(k,k==='complete'&&p.requiredTreasure?'seberu všechny předměty: '+art.label(p.requiredTreasure,p):event,choices[k])
     if(k==='C'){adjust(panel,'reward','Kolik bodů?',[[1,'1 bod'],[5,'5 bodů'],[10,'10 bodů']]);button(panel,'🎁 Odměny za jednotlivé poklady',treasureSheet).className='shortcut'}
-    if(k==='F')adjust(panel,'all','Potřebuji všechny poklady?',[[false,'Ne'],[true,'Ano']])
+    if(k==='F'){
+      const types=[...new Set(p.maps.flat().filter(t=>art.role(t,p)==='C'))]
+      if(p.requiredTreasure&&!types.includes(p.requiredTreasure))types.push(p.requiredTreasure)
+      menu(panel,'Co potřebuji k otevření cíle?', [['none','Nic'],['all','Všechny poklady'],...types.map(t=>[t,'Všechny: '+art.label(t,p)])],p.all?(p.requiredTreasure||'all'):'none',v=>{
+        remember();p.all=v!=='none';if(v==='all'||v==='none')delete p.requiredTreasure;else p.requiredTreasure=v;render()
+      }).id='requiredTreasure'
+      if(p.requiredTreasure)node(panel,'p','Ostatní poklady jsou nepovinné. Pravidlo „mám všechny“ sleduje jen tento druh.')
+    }
     if(k==='score')numberField(panel,'threshold','Bodů v úrovni',1,999)
     if(k==='time')numberField(panel,'timer','Sekund (0 vypne čas)',0,300)
   }
@@ -583,7 +590,7 @@ function updateHint(){
   else if(!roles.includes('C')&&(p.rules.complete!=='none'||p.rules.score!=='none'))text='Přidej poklady, ať máš co sbírat.'
   else if(p.timer&&['win','next'].includes(p.rules.time))text='Vydrž '+p.timer+' s.'
   else if(['win','next'].includes(p.rules.score))text='Získej v úrovni '+p.threshold+' b.'
-  else if(p.all||['win','next'].includes(p.rules.complete))text=p.all?'Sesbírej vše a dojdi do cíle.':'Sesbírej všechny poklady.'
+  else if(p.all||['win','next'].includes(p.rules.complete))text=p.requiredTreasure?'Sesbírej všechny předměty: '+art.label(p.requiredTreasure,p)+'.'+(p.all?' Pak dojdi do cíle.':''):p.all?'Sesbírej vše a dojdi do cíle.':'Sesbírej všechny poklady.'
   $('hint').textContent=text
 }
 // Posun a kreslení jsou samostatné nástroje. Přehled nikdy nemění mapu.
@@ -744,7 +751,7 @@ function manageLevels(){
     if(p.maps.length<2)return
     if(!confirm('Smazat úroveň '+(n+1)+'? Ostatní úrovně zůstanou. Hned po smazání můžeš použít Zpět.'))return
     remember();p.maps.splice(n,1)
-    for(const values of [p.gravities,p.audio.levels].filter(Array.isArray))values.splice(n,1)
+    for(const values of [p.gravities,p.audio.levels,p.foeLevels].filter(Array.isArray))values.splice(n,1)
     n=Math.min(n,p.maps.length-1)
     el.close();home();render()
   })
@@ -756,9 +763,9 @@ function manageLevels(){
     remember()
     const oldCount=p.maps.length
     if(source!==null){
-      for(const values of [p.gravities,p.audio.levels].filter(Array.isArray)){
+      for(const values of [p.gravities,p.audio.levels,p.foeLevels].filter(Array.isArray)){
         if(values[source]!=null){
-          const value=values[source]
+          const value=structuredClone(values[source])
           while(values.length<oldCount)values.push(null)
           values.push(value)
         }
@@ -1072,6 +1079,8 @@ function exportGame(){
   article.querySelector('[data-full]')?.remove()
   article.querySelectorAll('nav').forEach(el=>el.hidden=false)
   article.querySelector('#score').textContent=''
+  const counter=article.querySelector('#treasure-hud');if(counter){counter.replaceChildren();counter.hidden=true}
+  const shield=article.querySelector('#shield-use');if(shield){shield.hidden=true;shield.textContent='🛡'}
   const assets=Object.fromEntries(Object.entries(AUDIO_ASSETS).filter(([id])=>id===p.edition?.music||id===p.audio.track||p.audio.levels.includes(id)||!musicChoices.some(([key])=>key===id)))
   const json=JSON.stringify(readyGame()).replaceAll('<','\\u003c')
   download(`<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

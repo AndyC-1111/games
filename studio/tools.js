@@ -190,17 +190,18 @@ function goalSheet(){
     el.close();render()
   }).className='gold'
 }
-function foeSheet(selected=slots.E){
+function foeSheet(selected=slots.E,local=!!p.foeLevels?.[n]?.[selected]){
   const el=popup('sheet','Druhy nepřátel')
-  const ids=new Set([slots.E,...Object.keys(p.foes)])
+  const ids=new Set([slots.E,...Object.keys(p.foes),...Object.keys(p.foeLevels?.[n]||{})])
   for(const m of p.maps)for(const t of m)if(art.role(t,p)==='E')ids.add(t)
   const grid=node(el,'div','','gallery')
   for(const t of ids){
     const b=button(grid,art.label(t,p),()=>foeSheet(t),t===selected)
     preview(b,t,p)
   }
-  node(el,'p','Nastavení platí pro tento druh ve všech úrovních. Další obrázek zvol v Knihovně jako nepřítele.')
-  const f={...(p.foes[selected]||foe(p))}
+  menu(el,'Kde platí nastavení?',[[false,'Celá hra'],[true,'Jen úroveň '+(n+1)]],local,v=>foeSheet(selected,v)).id='foeScope'
+  node(el,'p',local?'Tato úroveň má vlastní nastavení.':'Nastavení platí pro tento druh ve všech úrovních bez vlastní výjimky.')
+  const f={...((local?p.foeLevels?.[n]?.[selected]:null)||p.foes[selected]||foe(p))}
   const pair=node(el,'div','','pairs')
   menu(pair,'Pohyb',Object.entries(movements),f.move,v=>f.move=v)
   menu(pair,'Rychlost',[[30,'Pomalý'],[60,'Střední'],[90,'Rychlý'],[120,'Nejrychlejší']],f.speed,v=>f.speed=v)
@@ -212,10 +213,11 @@ function foeSheet(selected=slots.E){
   countInput(pair,'Body za porážku',f.reward,0,999,v=>f.reward=v)
   countInput(pair,'Vlna',f.wave,1,9,v=>f.wave=v)
   menu(pair,'Střílí?',[[false,'Ne'],[true,'Ano']],f.fire,v=>{
-    f.fire=v;power.parentNode.hidden=!v
+    f.fire=v;power.parentNode.hidden=rate.parentNode.hidden=!v
   })
   const power=countInput(pair,'Síla střely',f.power,1,3,v=>f.power=v)
-  power.parentNode.hidden=!f.fire
+  const rate=menu(pair,'Četnost střelby',[[0,'Jako ve hře'],[2000,'Pomalá (2 s)'],[1000,'Střední (1 s)'],[500,'Rychlá'],[250,'Velmi rychlá']],f.interval||0,v=>{if(v)f.interval=v;else delete f.interval})
+  power.parentNode.hidden=rate.parentNode.hidden=!f.fire
   node(el,'p','Další vlna přijde, až zmizí celá předchozí. Střelba nepřátel v Pokročilých je hlavní vypínač.')
   const note=node(el,'p','','notice')
   button(el,'Uložit druh',()=>{
@@ -223,11 +225,11 @@ function foeSheet(selected=slots.E){
       note.textContent='Vyber „Nestřílí“ nebo zapni společnou střelbu.'
       return
     }
-    remember();p.foes[selected]=f
+    remember();if(local){p.foeLevels??=[];while(p.foeLevels.length<=n)p.foeLevels.push(null);(p.foeLevels[n]??={})[selected]=f}else p.foes[selected]=f
     if(f.fire)p.enemyShot.control='auto'
     el.close();render()
   }).className='gold'
-  if(p.foes[selected])button(el,'Vrátit společné nastavení',()=>{remember();delete p.foes[selected];el.close();render()})
+  if(local?p.foeLevels?.[n]?.[selected]:p.foes[selected])button(el,'Vrátit společné nastavení',()=>{remember();delete (local?p.foeLevels[n]:p.foes)[selected];el.close();render()})
 }
 function modeMissions(g){
   const list=[
