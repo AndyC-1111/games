@@ -374,8 +374,10 @@ function readEconomy(raw,p,known){
   p.audio={track:a.track,musicVolume:a.musicVolume,effectsVolume:a.effectsVolume,levels:a.levels.slice()}
   need(record(raw.shop)&&typeof raw.shop.enabled==='boolean'&&Array.isArray(raw.shop.items)&&raw.shop.items.length<=SHOP_LIMIT)
   p.shop={enabled:raw.shop.enabled,items:raw.shop.items.map(o=>{
-    need(record(o)&&['life','skin','tint','speed','jump','shield'].includes(o.kind)&&between(o.price,1,9999))
+    need(record(o)&&['life','skin','tint','speed','jump','shield','weapon','accessory'].includes(o.kind)&&between(o.price,1,9999))
     need(o.name===undefined||short(o.name));const item={kind:o.kind,price:o.price,name:o.name||''}
+    if(o.kind==='weapon'){need(typeof o.weapon==='string'&&Object.hasOwn(art.weapons,o.weapon));item.weapon=o.weapon}
+    if(o.kind==='accessory'){need(typeof o.accessory==='string'&&Object.hasOwn(art.accessories,o.accessory));item.accessory=o.accessory}
     if(o.kind==='skin'){need(known.has(o.image)&&art.role(o.image,p)==='A');item.image=o.image}
     if(o.kind==='tint'){need(between(o.tint,1,15));item.tint=o.tint}
     if(o.kind==='life'&&o.amount!==undefined){need(between(o.amount,1,5));item.amount=o.amount}
