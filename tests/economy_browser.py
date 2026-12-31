@@ -152,3 +152,7 @@ with sync_playwright() as pw, TemporaryDirectory() as work:
     assert not csp, csp
     print("Zvuky, nastavení, uložená hra, nákup i offline HTML export prošly.", flush=True)
     browser.close()
+
+# Stejná sada CI ověří i nákup zbraně/doplňku a přechod úrovně.
+import subprocess, sys
+subprocess.run([sys.executable, str(root / "tests/shop_gear.py")], check=True)

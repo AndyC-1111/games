@@ -156,6 +156,16 @@ function artwork(){
     object('C','Megahvězda','5c824','.....1/....111/....111/11111111111/.112222211/..1122211/..1111111/.111...111/11.......11'),
     object('C','Královský megaklenot','5a8c2','..1111111/.122222221/12333333321/12344444321/.123444321/..1234321/...12321/....121/.....1')
   ]
+  // Hravé zbraně a doplňky. Číselné kódy dosavadních grafik se nemění.
+  const yarn=object('C','Klubíčko','c3b25','..11111/.1222221/123333321/132222231/123332321/.1222221/..11111')
+  const drop=object('C','Kapka vody','982f5','....1/...121/..12221/.1222221/122232221/122222221/.1222221/..11111')
+  const comet=object('C','Hvězdná jiskra','45c82','....1/....2/...222/112222211/.2223222/..22322/..21.12/.1.....1')
+  const weapons={
+    yarn:{name:'Klubíčkový vrhač',image:yarn,speed:240,interval:500,power:1,price:20},
+    water:{name:'Vodní stříkačka',image:drop,speed:360,interval:250,power:1,price:55},
+    comet:{name:'Hvězdný prak',image:comet,speed:360,interval:500,power:3,price:100}
+  }
+  const accessories={scarf:{name:'Červená šála',price:12},cap:{name:'Detektivní čepice',price:28},crown:{name:'Královská korunka',price:48}}
   // Předpona mění jen funkci konkrétního dílku, např. E:A13.
   const look=t=>t[1]===':'?t.slice(2):t
   const role=(t,g)=>t[0]==='U'?g.art[Number(t.slice(1))].role:t[0]
@@ -472,7 +482,20 @@ function artwork(){
       if(t==='.') {box(pink,5,9,22,15);box(white,5,9,9,15)}
       c.restore()
     }
-    return {tile,landscape}
+    // Doplňky se kreslí na stejnou postavu v její 32bodové ploše. Nemění kolize.
+    function accessory(id,x,y,size=32){
+      if(!id)return
+      c.save();c.translate(Math.round(x),Math.round(y));c.scale(size/32,size/32)
+      if(id==='scarf'){
+        box(ink,4,23,24,5);box(red,5,23,22,3);box(ink,21,26,6,6);box(red,22,26,4,5);box(gold,7,24,3,2)
+      }else if(id==='cap'){
+        box(ink,9,2,14,9);box('#a86447',10,3,12,6);box(ink,6,9,22,4);box(gold,7,9,20,2);box('#754430',14,3,3,6)
+      }else if(id==='crown'){
+        poly(ink,8,2,12,6,16,0,20,6,24,2,23,12,9,12);poly(gold,9,3,12,8,16,2,20,8,23,3,22,11,10,11);box(red,15,7,3,3)
+      }
+      c.restore()
+    }
+    return {tile,landscape,accessory}
   }
-  return {worlds,paints,firstQuiet,catalog,colors,code,role,look,assign,label,groups,paint,treasures,shopHeroes}
+  return {worlds,paints,firstQuiet,catalog,colors,code,role,look,assign,label,groups,paint,treasures,shopHeroes,weapons,accessories}
 }

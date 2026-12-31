@@ -334,11 +334,16 @@ function economyPanel(panel){
   menu(panel,'Obchůdek ve hře',[[false,'Vypnuto'],[true,'Zapnuto']],p.shop.enabled,v=>{remember();if(v&&!p.shop.enabled&&isLegacyShop(p.shop.items))p.shop.items=defaultShop().items;p.shop.enabled=v;render()})
   if(!p.shop.enabled)return
   node(panel,'p','Hráč platí jen mincemi ze hry. Štít si koupí do zásoby a zapne ho tlačítkem 🛡 při hraní.')
-  const names=[['life','Životy navíc'],['shield','Štít do zásoby'],['speed','Rychlost +50'],['jump','Skok +1'],['skin','Jiný hrdina'],['tint','Jiná barva']]
+  const names=[['life','Životy navíc'],['shield','Štít do zásoby'],['speed','Rychlost +50'],['jump','Skok +1'],['skin','Jiný hrdina'],['tint','Jiná barva'],['accessory','Doplněk na hrdinu'],['weapon','Zbraň']]
   const heroes=[...new Set([...art.shopHeroes,...art.catalog.A.map((_,i)=>art.code('A',i)),
     ...p.art.map((_,i)=>'U'+i).filter(t=>art.role(t,p)==='A')])]
-  const effectKey=o=>o.kind==='skin'?'skin:'+o.image:o.kind==='tint'?'tint:'+o.tint:o.kind==='life'?'life:'+(o.amount??1):o.kind==='shield'?'shield:'+(o.seconds??5):o.kind
+  const effectKey=o=>o.kind==='skin'?'skin:'+o.image:o.kind==='tint'?'tint:'+o.tint:o.kind==='life'?'life:'+(o.amount??1):o.kind==='shield'?'shield:'+(o.seconds??5):o.kind==='weapon'?'weapon:'+o.weapon:o.kind==='accessory'?'accessory:'+o.accessory:o.kind
   const newItem=kind=>{
+    if(kind==='weapon'||kind==='accessory'){
+      const options=kind==='weapon'?art.weapons:art.accessories
+      const id=Object.keys(options).find(id=>!p.shop.items.some(o=>o.kind===kind&&o[kind]===id))||Object.keys(options)[0]
+      return {kind,[kind]:id,price:options[id].price,name:options[id].name}
+    }
     if(kind==='skin'){
       const image=heroes.find(t=>!p.shop.items.some(o=>o.kind==='skin'&&o.image===t))||heroes[0]
       return {kind,image,price:15,name:art.label(image,p)}
@@ -382,6 +387,10 @@ function economyPanel(panel){
     if(item.kind==='skin'){
       const pic=node(box,'div');preview(pic,item.image,p)
       menu(box,'Vzhled',heroes.map(t=>[t,art.label(t,p)]),item.image,v=>{remember();item.image=v;item.name=art.label(v,p);input.value=item.name;summary.textContent=text();pic.replaceChildren();preview(pic,v,p);save()})
+    }
+    if(item.kind==='weapon'||item.kind==='accessory'){
+      const options=item.kind==='weapon'?art.weapons:art.accessories
+      menu(box,'Typ',Object.entries(options).map(([id,o])=>[id,o.name]),item[item.kind],v=>{remember();item[item.kind]=v;item.name=options[v].name;input.value=item.name;summary.textContent=text();save()})
     }
     if(item.kind==='tint')swatches(box,item.tint,v=>{remember();item.tint=v;save()})
     button(box,'Odstranit nabídku',()=>{remember();p.shop.items.splice(i,1);render()})
@@ -993,7 +1002,7 @@ function titleScreen(player,g,run,exit){
     add('h3','🎯 Tvůj úkol')
     add('p',info.goal)
     add('h3','🎮 Ovládání')
-    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník, rychlejší přistání ↓.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+(g.shop?.enabled&&g.shop.items.some(o=>o.kind==='shield')?' Štít ze zásoby: tlačítko 🛡 nebo B.':'')+' Na tabletu použij tlačítka na obrazovce.')
+    add('p',(g.mode==='platform'?'Pohyb ← →, skok ↑ nebo mezerník, rychlejší přistání ↓.':'Pohyb šipkami.')+(g.playerShot.control==='manual'?' Střelba klávesou X.':g.playerShot.control==='auto'?' Střílíš automaticky.':'')+(g.shop?.enabled&&g.shop.items.some(o=>o.kind==='shield')?' Štít ze zásoby: tlačítko 🛡 nebo B.':'')+(g.shop?.enabled&&g.shop.items.some(o=>o.kind==='weapon')?' Zbraně si kup za mince; potom střílej tlačítkem Střelba nebo X.':'')+' Na tabletu použij tlačítka na obrazovce.')
     add('button','▶ Hrát',play).className='gold'
     if(info.music!=='off'){
       music=new Audio(AUDIO_ASSETS[info.music]);music.loop=true;music.volume=g.audio.musicVolume/100
