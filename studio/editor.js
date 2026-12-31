@@ -1103,6 +1103,23 @@ async function familyRequest(path,token,body){
   if(!response.ok)throw Error(result.error||'Zkus to znovu.')
   return result
 }
+async function saveFamilyCopy(source,row){
+  let item
+  try{item=project(source)}catch{throw Error('Tahle hra není pro tuto dílnu nebo ji neumí přečíst. Popros maminku.')}
+  const add=()=>{
+    if(warning)throw Error('Nejdřív zkontroluj ukládání v dílně.')
+    const base=item.name,suffix=['delivered','received'].includes(row.state)&&item.edition?.number?' – v'+item.edition.number:' – kopie'
+    let label=base.slice(0,40-suffix.length)+suffix
+    for(let i=2;data.items.some(v=>v.name===label);i++){
+      const end=' ('+i+')';label=base.slice(0,40-suffix.length-end.length)+suffix+end
+    }
+    item.name=label
+    const index=data.items.length,next={...data,items:[...data.items,item],current:index}
+    try{if(!persist(JSON.stringify(next)))throw Error()}catch{throw Error('Kopii se nepodařilo uložit. Tvoje hry zůstaly zachované.')}
+    data=next;report('',false);return index
+  }
+  return navigator.locks?await navigator.locks.request(key,add):add()
+}
 function familyBox(submission){
   const box=document.createElement('dialog')
   document.body.append(box)
@@ -1159,16 +1176,27 @@ function familyBox(submission){
     if(submission)return
     const rows=await familyRequest('/mine',token,{})
     if(!rows.length)add('p','Zatím tu nic není. V části Vydání hry můžeš poslat první hru.')
-    for(const row of rows){
+    add('button','🔄 Obnovit schránku',renderInbox)
+    const incoming=rows.filter(row=>row.state==='delivered'||row.state==='received')
+    const others=rows.filter(row=>!incoming.includes(row))
+    if(incoming.length)add('h3','📨 Hry od maminky')
+    for(const row of [...incoming,...others]){
       add('h3',row.title+' · v'+row.version)
-      add('p',new Date(row.created).toLocaleString('cs')+' · '+({pending:'Čeká na schválení',returned:'Vráceno k úpravě',live:'Publikováno'})[row.state])
+      const delivery=row.state==='delivered'||row.state==='received'
+      if(row===others[0]&&incoming.length)add('h3','Ostatní hry ve schránce')
+      add('p',new Date(row.created).toLocaleString('cs')+' · '+({pending:'Čeká na schválení',returned:'Vráceno k úpravě',live:'Publikováno',delivered:'Nová hra od maminky',received:'Převzato – můžeš otevřít další kopii'})[row.state])
       if(row.state==='live')add('a','▶ Hrát').href=location.pathname+'#hra='+row.id
-      add('button','Otevřít jako novou kopii',async()=>{
+      const receive=add('button',row.state==='delivered'?'📥 Přijmout upravenou hru':'Otevřít jako novou kopii',async()=>{
         if(warning)throw Error('Nejdřív zkontroluj ukládání v dílně.')
-        const item=project(await familyRequest('/restore',token,{id:row.id}))
-        item.name=(item.name.slice(0,31)+' – kopie')
-        box.close();openGame(data.items.push(item)-1)
+        if(!confirm('Otevřít „'+row.title+'“ jako novou kopii? Tvoje původní hry zůstanou.'))return
+        const source=await familyRequest('/restore',token,{id:row.id})
+        const index=await saveFamilyCopy(source,row)
+        let note=''
+        if(delivery)try{await familyRequest('/accept',token,{id:row.id})}catch{note='Hra je uložená, ale schránce se nepodařilo potvrdit převzetí.'}
+        box.close();openGame(index)
+        if(note)alert(note)
       })
+      if(row.state==='delivered')receive.className='gold'
     }
   }
   box.showModal()
