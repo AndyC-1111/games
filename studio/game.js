@@ -29,6 +29,7 @@ function engine(){
   let platform,view,camX,camY,facing,enemies,shots,nextShot,shield,kickX,kickY,kick
   let coins,owned,hero,tint,paused,speedBonus,jumpBonus
   let shieldStock=[],shieldTime=0
+  let rewardCounts=[],rewardText=null
   const sound=gameSound(),shopDialog=document.createElement('dialog')
   shopDialog.className='shop-dialog';shopDialog.id='playShop';document.body.append(shopDialog)
   let sector,nearby,blocks,waves,wave,kills,bosses,totalBosses,totalEnemies,totalItems,visited,combined
@@ -125,6 +126,15 @@ function engine(){
     roles=map.map(t=>art.role(t,g))
     ticks=levelPoints=shield=kills=bosses=0;scored=false
     remaining=totalItems=roles.filter(t=>t==='C').length
+    // Celé mapy počítáme jen při načtení, nikoliv v každém snímku.
+    rewardCounts=(g.rewardCounters||[]).map(id=>({id,total:0,left:0}))
+    const byId=new Map(rewardCounts.map(entry=>[entry.id,entry]))
+    for(let i=0;i<map.length;i++)if(roles[i]==='C'&&byId.has(map[i]))byId.get(map[i]).total++
+    for(const entry of rewardCounts){
+      if(entry.id==='all')entry.total=totalItems
+      entry.left=entry.total
+    }
+    rewardText=null
     visited=new Set()
     open=!Object.keys(g.rules).some(k=>enabled(k)&&(g.rules[k]==='open'||g.bonus[k]==='open'))
     gravity=g.gravities[level]||g.gravity;speed=Math.min(360,g.speed+speedBonus);jump=Math.min(7,g.jump+jumpBonus)
@@ -215,7 +225,7 @@ function engine(){
   function goalHud(hud){
     const q=g.goals
     if(q.items)hud.push('Předměty '+(totalItems-remaining)+'/'+q.items)
-    if(q.loot)hud.push('Poklady '+remaining)
+    if(q.loot&&!rewardCounts.some(o=>o.id==='all'))hud.push('Poklady '+remaining+'/'+totalItems+' zbývá')
     if(q.points)hud.push('Body '+levelPoints+'/'+q.points)
     if(q.kills||q.all)hud.push('Poraz '+kills+'/'+(q.all?totalEnemies:q.kills))
     if(q.boss)hud.push('Boss '+bosses)
@@ -404,7 +414,8 @@ function engine(){
       if(contact.has(i))continue
       let action=g.rules[t]
       if(t==='C'){
-        const reward=g.treasures?.[map[i]]
+        const item=map[i],reward=g.treasures?.[item]
+        for(const entry of rewardCounts)if(entry.id==='all'||entry.id===item)entry.left--
         map[i]=roles[i]='.';remaining--;sound.fx('collect')
         if(!reward&&g.shop?.enabled)coins++
         if(reward){
@@ -438,12 +449,12 @@ function engine(){
     if(combined)goalHud(hud)
     if(g.showScore&&!g.goals.points)hud.push('Body '+points)
     if(g.rules.score!=='none'&&!scored)hud.push(levelPoints+'/'+g.threshold)
-    if(g.all||g.rules.complete!=='none')hud.push('Zbývá '+remaining)
+    if((g.all||g.rules.complete!=='none')&&!g.goals.loot&&!rewardCounts.some(o=>o.id==='all'))hud.push('Zbývá '+remaining+'/'+totalItems)
     if(g.timer)hud.push(Math.max(0,g.timer-Math.floor(ticks/120))+' s')
     const text=hud.join(' · ')
     const score=$('#score')
     if(score.textContent!==text)score.textContent=text
-    shieldButton()
+    rewardHUD();shieldButton()
     if(end){
       document.dispatchEvent(new CustomEvent('gameover',{detail:end}))
       sound.finish();sound.fx(end.startsWith('Výhra')?'win':'lose')
@@ -475,6 +486,24 @@ function engine(){
     if(!g.useLives||!count)return
     const next=Math.min(g.maxLives??99,lives+count)
     if(next>lives){lives=next;sound.fx('life')}
+  }
+  function rewardHUD(){
+    const el=$('#treasure-hud')
+    if(!el)return
+    el.hidden=!rewardCounts.length
+    const text=rewardCounts.map(entry=>{
+      const name=entry.id==='all'?'Poklady':art.label(entry.id,g)
+      return [name,entry.left,entry.total]
+    })
+    const stamp=JSON.stringify(text)
+    if(stamp===rewardText)return
+    rewardText=stamp;el.replaceChildren()
+    for(const [name,left,total] of text){
+      const item=document.createElement('span')
+      item.textContent=(total&&!left?'✓ ':'')+name+' · zbývá '+left+' z '+total
+      item.className='reward-count'+(total&&!left?' complete':'')
+      el.append(item)
+    }
   }
   function shieldButton(){
     const b=$('#shield-use')

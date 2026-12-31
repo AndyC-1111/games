@@ -333,6 +333,12 @@ function project(raw){
   else {
     p.maxLives=99;p.treasures={};p.audio.track='off';p.audio.effectsVolume=0
   }
+  if(raw.rewardCounters!==undefined){
+    const counters=raw.rewardCounters
+    need(Array.isArray(counters)&&counters.length<=4&&new Set(counters).size===counters.length)
+    need(counters.every(t=>t==='all'||known.has(t)&&art.role(t,p)==='C'))
+    p.rewardCounters=counters.slice()
+  }
   return p
 }
 function readEconomy(raw,p,known){
@@ -396,5 +402,6 @@ function publication(p){
   const treasures={}
   for(const m of p.maps)for(const t of m)if(p.treasures[t])treasures[include(t)]=p.treasures[t]
   const shop={enabled:p.shop.enabled,items:p.shop.enabled?p.shop.items.map(o=>o.kind==='skin'?{...o,image:include(o.image)}:{...o}):[]}
-  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,treasures,shop,recent:[],stars:[]}
+  const counters=p.rewardCounters?.map(t=>t==='all'?'all':include(t))
+  return {...p,hero,maps,art:drawings,names,playerShot,enemyShot,foes,treasures,shop,...(counters?{rewardCounters:counters}:{}),recent:[],stars:[]}
 }
