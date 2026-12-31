@@ -5,7 +5,7 @@ function engine(){
   // Cache patří konkrétní hře a změně odstínu. Kresby mají vlastní identitu.
   const custom=new WeakMap(),icons=new Map()
   let theme=''
-  function sprite(t,x,y,g){
+  function sprite(t,x,y,g,size=32){
     const id=art.look(t),own=id[0]==='U'
     const cache=own?custom:icons,key=own?g.art[Number(id.slice(1))]:t
     if(!cache.has(key)){
@@ -16,7 +16,8 @@ function engine(){
     }
     const highlight=['A','C'].includes(art.role(t,g))
     if(highlight){c.save();c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2}
-    c.drawImage(cache.get(key),Math.round(x),Math.round(y))
+    if(size===32)c.drawImage(cache.get(key),Math.round(x),Math.round(y))
+    else c.drawImage(cache.get(key),Math.round(x),Math.round(y),size,size)
     if(highlight)c.restore()
   }
   function icon(el,t,g){
@@ -92,16 +93,15 @@ function engine(){
         c.beginPath();c.arc(x+12,y+13,22,0,Math.PI*2);c.fill();c.stroke();c.restore()
       }
       if(shield>ticks)c.globalAlpha=.6
-      c.save()
       // V bludišti zmenšíme pouze kresbu. Kolizní tělo zůstává stejné a uši nepřesahují stěny.
-      if(g.mode==='top'){c.translate(Math.round(x-2),Math.round(y-1));c.scale(28/32,28/32)}
-      else c.translate(Math.round(x-4),Math.round(y-6))
-      if(hero===g.hero&&tint===g.tint)sprite(hero,0,0,g)
+      const maze=g.mode==='top',hx=x-(maze?2:4),hy=y-(maze?1:6)
+      if(hero===g.hero&&tint===g.tint)sprite(hero,hx,hy,g,maze?28:32)
       else {
-        c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2
-        tile(hero,0,0,{...g,hero,tint})
+        c.save();c.shadowColor='#10172e';c.shadowBlur=4;c.shadowOffsetY=2
+        if(maze){c.translate(Math.round(hx),Math.round(hy));c.scale(28/32,28/32);tile(hero,0,0,{...g,hero,tint})}
+        else tile(hero,hx,hy,{...g,hero,tint})
+        c.restore()
       }
-      c.restore()
     }
     c.restore()
   }

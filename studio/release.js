@@ -1,13 +1,13 @@
 // Generuje python tests/release.py
 const release={
-  "id": "8c1dd877d72112c377f3",
+  "id": "6072bf25d62ad04ae84c",
   "version": "2.6.2",
   "files": {
     "index.html": "sha256-2BLdL2Kg+2GEZZD1ZQAMDhHTmcNKqVOMcdnS2b0TqRc=",
     "tablet.css": "sha256-gcswCNeIIBFYSKwCXlQBcrwFvragGKSC3shUtpyabLY=",
     "art.js": "sha256-R0tdfW2p/LIKft8HnTIIQnXx3PCR46rzu92wO/h5NMo=",
     "model.js": "sha256-kcr32JHkzICbtT32xH4oBsPdVA++WlgWEWb6nIkfdfw=",
-    "game.js": "sha256-qddAuAbw9SV/WsPnAczdLT9syZOkSqZmB5EFSgZqBRM=",
+    "game.js": "sha256-jRf8d4wVrZt8CYt59KTeyLVTaFub8IlxVCvaqf/4cXE=",
     "audio.js": "sha256-8l5oYJD8wNYuGCd6i50zaEkqeTQl09geGmNjW+Bz9v4=",
     "audio-assets.js": "sha256-rzqnpbjTDuCQoT5nIhR72FLu1nALXS0KqyjDgx1fhYo=",
     "audio-assets-2.js": "sha256-i+cazjXCNRCzoWZHFZ92V6oDjUAXSolrCZiTS/ZY4QU=",
